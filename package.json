@@ -1,0 +1,34 @@
+{
+  "name": "ip-stats-system",
+  "version": "1.0.0",
+  "description": "Multi-user IP statistics system with real-time tracking, data analysis and visualization",
+  "main": "server.js",
+  "scripts": {
+    "dev": "nodemon server.js",
+    "start": "node server.js",
+    "worker": "node workers/ipLogWriter.js",
+    "aggregator": "node workers/statsAggregator.js"
+  },
+  "keywords": [
+    "ip-statistics",
+    "analytics",
+    "tracking",
+    "multi-user"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "pg": "^8.11.3",
+    "redis": "^4.6.12",
+    "bcrypt": "^5.1.1",
+    "jsonwebtoken": "^9.0.2",
+    "geoip-lite": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express-rate-limit": "^7.1.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  }
+}
