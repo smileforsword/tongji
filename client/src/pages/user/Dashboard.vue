@@ -407,6 +407,8 @@ const renderWorldMap = () => {
     worldMapInstance = echarts.init(worldMapRef.value, null, { renderer: 'svg' })
   }
 
+  worldMapInstance.clear()
+
   const data = (locations.value.countries || [])
     .map((item) => {
       const id = resolveCountryId(item.country)
@@ -455,7 +457,16 @@ const renderWorldMap = () => {
     ]
   })
 
-  worldMapInstance.resize()
+  requestAnimationFrame(() => {
+    if (worldMapInstance) {
+      worldMapInstance.resize()
+    }
+  })
+  setTimeout(() => {
+    if (worldMapInstance) {
+      worldMapInstance.resize()
+    }
+  }, 200)
 }
 
 const openIpDetail = async (ip) => {
@@ -504,6 +515,9 @@ onMounted(() => {
   // 每30秒更新实时数据
   realtimeInterval = setInterval(loadRealtime, 30000)
   window.addEventListener('resize', handleResize)
+  setTimeout(() => {
+    renderWorldMap()
+  }, 300)
 })
 
 watch(
