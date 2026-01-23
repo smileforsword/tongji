@@ -110,66 +110,10 @@
           <div class="panel">
             <div class="panel-header">
               <h2>{{ $t('dashboard.locations') }}</h2>
-              <div class="tab-group">
-                <button
-                  class="tab-btn"
-                  :class="{ active: mapMode === 'country' }"
-                  @click="mapMode = 'country'"
-                >
-                  国家
-                </button>
-                <button
-                  class="tab-btn"
-                  :class="{ active: mapMode === 'city' }"
-                  @click="mapMode = 'city'"
-                >
-                  城市
-                </button>
-              </div>
             </div>
-            <div class="location-grid">
-              <div>
-                <h3>{{ $t('stats.country') }}</h3>
-                <div class="list">
-                  <div v-for="loc in locations.countries" :key="loc.country" class="list-row">
-                    <span class="list-label">{{ loc.country || 'Unknown' }}</span>
-                    <span class="list-value">{{ formatNumber(loc.visitCount) }}</span>
-                  </div>
-                  <div v-if="locations.countries.length === 0" class="no-data">暂无数据</div>
-                </div>
-              </div>
-              <div>
-                <h3>{{ $t('stats.city') }}</h3>
-                <div class="list">
-                  <div v-for="loc in locations.cities" :key="loc.city" class="list-row">
-                    <span class="list-label">{{ loc.city || 'Unknown' }}</span>
-                    <span class="list-value">{{ formatNumber(loc.visitCount) }}</span>
-                  </div>
-                  <div v-if="locations.cities.length === 0" class="no-data">暂无数据</div>
-                </div>
-              </div>
-            </div>
-            <div class="map-container" v-if="mapMode === 'country'">
+            <div class="map-container">
               <div ref="worldMapRef" class="world-map"></div>
               <div v-if="locations.countries.length === 0" class="map-empty">暂无国家数据</div>
-            </div>
-            <div class="map-container" v-else>
-              <div class="map-tools">
-                <label>选择国家</label>
-                <select v-model="selectedCountry" class="map-select">
-                  <option value="">全部</option>
-                  <option v-for="country in countryOptions" :key="country" :value="country">
-                    {{ country }}
-                  </option>
-                </select>
-              </div>
-              <div class="city-list">
-                <div v-for="city in filteredCities" :key="city.city" class="list-row">
-                  <span class="list-label">{{ city.city || 'Unknown' }}</span>
-                  <span class="list-value">{{ formatNumber(city.visitCount) }}</span>
-                </div>
-                <div v-if="filteredCities.length === 0" class="no-data">暂无城市数据</div>
-              </div>
             </div>
           </div>
 
@@ -251,7 +195,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch, computed } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { sitesAPI, statsAPI } from '@/services/api'
 import { Chart, registerables } from 'chart.js'
 import * as echarts from 'echarts'
@@ -277,8 +221,6 @@ const ipDetail = ref(null)
 const selectedRange = ref('7d')
 const timelineChart = ref(null)
 const worldMapRef = ref(null)
-const mapMode = ref('country')
-const selectedCountry = ref('')
 let chartInstance = null
 let worldMapInstance = null
 
@@ -289,6 +231,11 @@ const timeRanges = [
 ]
 
 let realtimeInterval = null
+const handleResize = () => {
+  if (worldMapInstance) {
+    worldMapInstance.resize()
+  }
+}
 
 const loadSites = async () => {
   try {
@@ -419,37 +366,36 @@ const renderChart = () => {
   })
 }
 
-const resolveCountryName = (code) => {
+const resolveCountryId = (code) => {
   const mapping = {
-    CN: 'China',
-    US: 'United States of America',
-    JP: 'Japan',
-    GB: 'United Kingdom',
-    DE: 'Germany',
-    FR: 'France',
-    KR: 'South Korea',
-    KP: 'North Korea',
-    RU: 'Russia',
-    IN: 'India',
-    CA: 'Canada',
-    AU: 'Australia',
-    BR: 'Brazil',
-    IT: 'Italy',
-    ES: 'Spain',
-    NL: 'Netherlands',
-    SE: 'Sweden',
-    SG: 'Singapore',
-    HK: 'Hong Kong',
-    TW: 'Taiwan',
-    MO: 'Macau',
-    MX: 'Mexico',
-    ZA: 'South Africa',
-    TR: 'Turkey',
-    AR: 'Argentina'
+    CN: 156,
+    US: 840,
+    JP: 392,
+    GB: 826,
+    DE: 276,
+    FR: 250,
+    KR: 410,
+    RU: 643,
+    IN: 356,
+    CA: 124,
+    AU: 36,
+    BR: 76,
+    IT: 380,
+    ES: 724,
+    NL: 528,
+    SE: 752,
+    SG: 702,
+    HK: 344,
+    TW: 158,
+    MO: 446,
+    MX: 484,
+    ZA: 710,
+    TR: 792,
+    AR: 32
   }
   if (!code) return null
   if (code === 'Local' || code === 'Unknown') return null
-  return mapping[code] || code
+  return mapping[code] || null
 }
 
 const renderWorldMap = () => {
@@ -460,11 +406,12 @@ const renderWorldMap = () => {
   }
 
   const data = (locations.value.countries || [])
-    .map((item) => ({
-      name: resolveCountryName(item.country),
-      value: item.visitCount
-    }))
-    .filter((item) => item.name)
+    .map((item) => {
+      const id = resolveCountryId(item.country)
+      if (!id) return null
+      return { name: String(id), value: item.visitCount }
+    })
+    .filter(Boolean)
 
   const maxValue = data.reduce((max, item) => Math.max(max, item.value), 0) || 1
 
@@ -482,7 +429,7 @@ const renderWorldMap = () => {
       max: maxValue,
       show: false,
       inRange: {
-        color: ['#0f172a', '#60a5fa', '#38bdf8']
+        color: ['#c7d2fe', '#60a5fa', '#1d4ed8']
       }
     },
     series: [
@@ -490,27 +437,19 @@ const renderWorldMap = () => {
         type: 'map',
         map: 'world',
         roam: false,
+        nameProperty: 'id',
         emphasis: { label: { show: false } },
         itemStyle: {
-          areaColor: '#0b1220',
-          borderColor: 'rgba(255,255,255,0.15)'
+          areaColor: '#111827',
+          borderColor: 'rgba(148, 163, 184, 0.35)'
         },
         data
       }
     ]
   })
+
+  worldMapInstance.resize()
 }
-
-const countryOptions = computed(() => {
-  return (locations.value.countries || [])
-    .map((item) => item.country)
-    .filter((item) => item && item !== 'Local' && item !== 'Unknown')
-})
-
-const filteredCities = computed(() => {
-  if (!selectedCountry.value) return locations.value.cities || []
-  return (locations.value.cities || []).filter((item) => item.country === selectedCountry.value)
-})
 
 const openIpDetail = async (ip) => {
   if (!selectedSiteId.value) return
@@ -557,15 +496,13 @@ onMounted(() => {
   loadSites()
   // 每30秒更新实时数据
   realtimeInterval = setInterval(loadRealtime, 30000)
+  window.addEventListener('resize', handleResize)
 })
 
 watch(
   () => locations.value,
   () => {
     renderWorldMap()
-    if (!selectedCountry.value && countryOptions.value.length > 0) {
-      selectedCountry.value = countryOptions.value[0]
-    }
   },
   { deep: true }
 )
@@ -580,6 +517,7 @@ onUnmounted(() => {
   if (realtimeInterval) {
     clearInterval(realtimeInterval)
   }
+  window.removeEventListener('resize', handleResize)
 })
 </script>
 
@@ -698,29 +636,6 @@ onUnmounted(() => {
   margin-bottom: 12px;
 }
 
-.tab-group {
-  display: inline-flex;
-  gap: 6px;
-  background: rgba(255, 255, 255, 0.06);
-  padding: 4px;
-  border-radius: 999px;
-}
-
-.tab-btn {
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  padding: 6px 12px;
-  border-radius: 999px;
-  cursor: pointer;
-  font-size: 12px;
-}
-
-.tab-btn.active {
-  background: rgba(56, 189, 248, 0.25);
-  color: #e0f2fe;
-}
-
 .panel h2 {
   margin: 0 0 12px;
   font-size: 18px;
@@ -752,12 +667,6 @@ onUnmounted(() => {
   font-weight: 600;
 }
 
-.location-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
 .map-container {
   margin-top: 16px;
   background: rgba(2, 6, 23, 0.6);
@@ -775,27 +684,6 @@ onUnmounted(() => {
   text-align: center;
   padding: 18px 0 6px;
   color: var(--muted);
-}
-
-.map-tools {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-.map-select {
-  background: rgba(255, 255, 255, 0.08);
-  color: #e5e7eb;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
-  padding: 6px 10px;
-}
-
-.city-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 
 .ip-detail-section {
