@@ -131,6 +131,9 @@
                 </div>
               </div>
             </div>
+            <div class="map-container">
+              <div ref="worldMapRef" class="world-map"></div>
+            </div>
           </div>
 
           <div class="panel">
@@ -211,9 +214,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { sitesAPI, statsAPI } from '@/services/api'
 import { Chart, registerables } from 'chart.js'
+import * as echarts from 'echarts'
+import 'echarts/map/js/world'
 
 Chart.register(...registerables)
 
@@ -231,7 +236,9 @@ const ipList = ref([])
 const ipDetail = ref(null)
 const selectedRange = ref('7d')
 const timelineChart = ref(null)
+const worldMapRef = ref(null)
 let chartInstance = null
+let worldMapInstance = null
 
 const timeRanges = [
   { value: '7d', label: '7天' },
@@ -370,6 +377,88 @@ const renderChart = () => {
   })
 }
 
+const resolveCountryName = (code) => {
+  const mapping = {
+    CN: 'China',
+    US: 'United States',
+    JP: 'Japan',
+    GB: 'United Kingdom',
+    DE: 'Germany',
+    FR: 'France',
+    KR: 'South Korea',
+    KP: 'North Korea',
+    RU: 'Russia',
+    IN: 'India',
+    CA: 'Canada',
+    AU: 'Australia',
+    BR: 'Brazil',
+    IT: 'Italy',
+    ES: 'Spain',
+    NL: 'Netherlands',
+    SE: 'Sweden',
+    SG: 'Singapore',
+    HK: 'Hong Kong',
+    TW: 'Taiwan',
+    MO: 'Macau',
+    MX: 'Mexico',
+    ZA: 'South Africa',
+    TR: 'Turkey',
+    AR: 'Argentina'
+  }
+  if (!code) return null
+  if (code === 'Local' || code === 'Unknown') return null
+  return mapping[code] || code
+}
+
+const renderWorldMap = () => {
+  if (!worldMapRef.value) return
+
+  if (!worldMapInstance) {
+    worldMapInstance = echarts.init(worldMapRef.value)
+  }
+
+  const data = (locations.value.countries || [])
+    .map((item) => ({
+      name: resolveCountryName(item.country),
+      value: item.visitCount
+    }))
+    .filter((item) => item.name)
+
+  const maxValue = data.reduce((max, item) => Math.max(max, item.value), 0) || 1
+
+  worldMapInstance.setOption({
+    backgroundColor: 'transparent',
+    tooltip: {
+      trigger: 'item',
+      formatter: (params) => {
+        if (!params.name) return ''
+        return `${params.name}<br/>访问: ${params.value || 0}`
+      }
+    },
+    visualMap: {
+      min: 0,
+      max: maxValue,
+      show: false,
+      inRange: {
+        color: ['#0f172a', '#60a5fa', '#38bdf8']
+      }
+    },
+    series: [
+      {
+        type: 'map',
+        map: 'world',
+        roam: false,
+        emphasis: { label: { show: false } },
+        itemStyle: {
+          areaColor: '#0b1220',
+          borderColor: 'rgba(255,255,255,0.15)'
+        },
+        data
+      }
+    ]
+  })
+}
+
 const openIpDetail = async (ip) => {
   if (!selectedSiteId.value) return
   try {
@@ -417,9 +506,20 @@ onMounted(() => {
   realtimeInterval = setInterval(loadRealtime, 30000)
 })
 
+watch(
+  () => locations.value,
+  () => {
+    renderWorldMap()
+  },
+  { deep: true }
+)
+
 onUnmounted(() => {
   if (chartInstance) {
     chartInstance.destroy()
+  }
+  if (worldMapInstance) {
+    worldMapInstance.dispose()
   }
   if (realtimeInterval) {
     clearInterval(realtimeInterval)
@@ -522,7 +622,7 @@ onUnmounted(() => {
 
 .insights-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
   margin-bottom: 30px;
 }
@@ -569,6 +669,19 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
+}
+
+.map-container {
+  margin-top: 16px;
+  background: rgba(2, 6, 23, 0.6);
+  border-radius: 12px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.world-map {
+  width: 100%;
+  height: 260px;
 }
 
 .ip-detail-section {
@@ -679,6 +792,9 @@ onUnmounted(() => {
 
 @media (max-width: 960px) {
   .location-grid {
+    grid-template-columns: 1fr;
+  }
+  .insights-grid {
     grid-template-columns: 1fr;
   }
 }
