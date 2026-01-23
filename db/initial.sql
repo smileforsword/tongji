@@ -333,6 +333,14 @@ CREATE TABLE public.ip_logs_2026_12 (
     longitude numeric(10,7)
 );
 
+ALTER TABLE public.ip_logs
+    ADD COLUMN referrer_url text,
+    ADD COLUMN entry_url text,
+    ADD COLUMN visitor_id character varying(64),
+    ADD COLUMN session_id character varying(64),
+    ADD COLUMN is_new_visitor boolean DEFAULT false,
+    ADD COLUMN browser character varying(100);
+
 
 --
 -- Name: sites; Type: TABLE; Schema: public; Owner: -

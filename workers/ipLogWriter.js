@@ -25,9 +25,9 @@ const batchInsertLogs = async (logs) => {
     const placeholders = [];
 
     logs.forEach((log, index) => {
-      const offset = index * 9;
+      const offset = index * 15;
       placeholders.push(
-        `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6}, $${offset + 7}, $${offset + 8}, $${offset + 9})`
+        `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6}, $${offset + 7}, $${offset + 8}, $${offset + 9}, $${offset + 10}, $${offset + 11}, $${offset + 12}, $${offset + 13}, $${offset + 14}, $${offset + 15})`
       );
 
       values.push(
@@ -39,12 +39,18 @@ const batchInsertLogs = async (logs) => {
         log.country,
         log.city,
         log.latitude,
-        log.longitude
+        log.longitude,
+        log.referrerUrl,
+        log.entryUrl,
+        log.visitorId,
+        log.sessionId,
+        log.isNewVisitor,
+        log.browser
       );
     });
 
     const sql = `
-      INSERT INTO ip_logs (site_id, ip_address, user_agent, url_path, visit_time, country, city, latitude, longitude)
+      INSERT INTO ip_logs (site_id, ip_address, user_agent, url_path, visit_time, country, city, latitude, longitude, referrer_url, entry_url, visitor_id, session_id, is_new_visitor, browser)
       VALUES ${placeholders.join(', ')}
     `;
 
@@ -58,8 +64,8 @@ const batchInsertLogs = async (logs) => {
     for (const log of logs) {
       try {
         await query(
-          `INSERT INTO ip_logs (site_id, ip_address, user_agent, url_path, visit_time, country, city, latitude, longitude)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          `INSERT INTO ip_logs (site_id, ip_address, user_agent, url_path, visit_time, country, city, latitude, longitude, referrer_url, entry_url, visitor_id, session_id, is_new_visitor, browser)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
           [
             log.siteId,
             log.ipAddress,
@@ -70,6 +76,12 @@ const batchInsertLogs = async (logs) => {
             log.city,
             log.latitude,
             log.longitude,
+            log.referrerUrl,
+            log.entryUrl,
+            log.visitorId,
+            log.sessionId,
+            log.isNewVisitor,
+            log.browser,
           ]
         );
       } catch (singleError) {

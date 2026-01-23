@@ -218,23 +218,12 @@ router.get('/:id/tracking-code', authenticateToken, requireUser, async (req, res
     const { tracking_code, icon_style } = result.rows[0];
     const serverUrl = process.env.SERVER_URL || 'http://localhost:3000';
 
-    // 生成追踪代码
+    // 生成追踪代码（JS文件 + 图片兜底）
     const trackingScript = `<!-- IP统计追踪代码 -->
-<script>
-(function() {
-  var siteId = ${id};
-  var trackingCode = '${tracking_code}';
-  var serverUrl = '${serverUrl}';
-
-  // 发送追踪请求
-  var img = new Image();
-  img.src = serverUrl + '/track?siteId=' + siteId + '&code=' + trackingCode + '&url=' + encodeURIComponent(window.location.href);
-
-  // 可选：显示统计图标
-  var iconStyle = ${JSON.stringify(icon_style)};
-  // 在这里可以根据iconStyle渲染图标
-})();
-</script>`;
+<script async src="${serverUrl}/track.js?siteId=${id}&code=${tracking_code}"></script>
+<noscript>
+  <img src="${serverUrl}/track?siteId=${id}&code=${tracking_code}" alt="" width="1" height="1" />
+</noscript>`;
 
     res.json({
       trackingCode: tracking_code,

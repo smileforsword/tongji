@@ -66,6 +66,8 @@ const CACHE_TTL = {
   ADMIN: 300,            // 管理员数据：5分钟
 };
 
+const VISITOR_SET_TTL = 60 * 60 * 24 * 365; // 1 year
+
 // 辅助函数：推送到队列
 const pushToQueue = async (queueName, data) => {
   try {
@@ -145,6 +147,20 @@ const delCachePattern = async (pattern) => {
   }
 };
 
+const markVisitorSeen = async (siteId, visitorId) => {
+  if (!siteId || !visitorId) return false;
+
+  const key = `visitors:site:${siteId}`;
+  try {
+    const added = await redisClient.sAdd(key, visitorId);
+    await redisClient.expire(key, VISITOR_SET_TTL);
+    return added === 1;
+  } catch (error) {
+    console.error('标记访客失败:', error.message);
+    return false;
+  }
+};
+
 module.exports = {
   redisClient,
   connectRedis,
@@ -158,4 +174,5 @@ module.exports = {
   getCache,
   delCache,
   delCachePattern,
+  markVisitorSeen,
 };

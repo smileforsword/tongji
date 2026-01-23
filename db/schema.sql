@@ -75,6 +75,12 @@ CREATE TABLE IF NOT EXISTS ip_logs (
     city VARCHAR(100),
     latitude DECIMAL(10, 7),
     longitude DECIMAL(10, 7),
+    referrer_url TEXT,
+    entry_url TEXT,
+    visitor_id VARCHAR(64),
+    session_id VARCHAR(64),
+    is_new_visitor BOOLEAN DEFAULT FALSE,
+    browser VARCHAR(100),
     PRIMARY KEY (id, visit_time)
 ) PARTITION BY RANGE (visit_time);
 

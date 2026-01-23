@@ -4,6 +4,7 @@ const rateLimit = require('express-rate-limit');
 const { testConnection } = require('./config/database');
 const { connectRedis } = require('./config/redis');
 const ipTrackerMiddleware = require('./middleware/ipTracker');
+const { validateTrackingCode, buildLogData, enqueueTrackingLog } = require('./utils/tracking');
 require('dotenv').config();
 
 const app = express();
@@ -57,6 +58,116 @@ app.use('/api/admin', adminRoutes);
 // ============================================
 // 追踪端点（用于前端统计代码）
 // ============================================
+
+// GET /track.js - 返回追踪脚本
+app.get('/track.js', (req, res) => {
+  const { siteId, code } = req.query;
+  const serverUrl = process.env.SERVER_URL || `http://localhost:${PORT}`;
+
+  res.set('Content-Type', 'application/javascript');
+  res.set('Access-Control-Allow-Origin', '*');
+
+  if (!siteId || !code) {
+    return res.send('(function(){})();');
+  }
+
+  const script = `(function(){
+  var siteId = '${siteId}';
+  var trackingCode = '${code}';
+  var serverUrl = '${serverUrl}';
+
+  if (!siteId || !trackingCode) return;
+
+  var visitorKey = 'ipstats_visitor_' + siteId;
+  var sessionKey = 'ipstats_session_' + siteId;
+  var entryKey = 'ipstats_entry_' + siteId;
+
+  var visitorId = localStorage.getItem(visitorKey);
+  if (!visitorId) {
+    if (window.crypto && window.crypto.randomUUID) {
+      visitorId = window.crypto.randomUUID();
+    } else {
+      visitorId = String(Date.now()) + String(Math.random()).slice(2);
+    }
+    localStorage.setItem(visitorKey, visitorId);
+  }
+
+  var sessionId = sessionStorage.getItem(sessionKey);
+  if (!sessionId) {
+    if (window.crypto && window.crypto.randomUUID) {
+      sessionId = window.crypto.randomUUID();
+    } else {
+      sessionId = String(Date.now()) + String(Math.random()).slice(2);
+    }
+    sessionStorage.setItem(sessionKey, sessionId);
+    sessionStorage.setItem(entryKey, window.location.href);
+  }
+
+  var entryUrl = sessionStorage.getItem(entryKey) || window.location.href;
+
+  var payload = {
+    siteId: siteId,
+    code: trackingCode,
+    pageUrl: window.location.href,
+    referrer: document.referrer || '',
+    entryUrl: entryUrl,
+    visitorId: visitorId,
+    sessionId: sessionId,
+    userAgent: navigator.userAgent
+  };
+
+  var body = JSON.stringify(payload);
+  if (navigator.sendBeacon) {
+    navigator.sendBeacon(serverUrl + '/track/collect', new Blob([body], { type: 'application/json' }));
+  } else {
+    fetch(serverUrl + '/track/collect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: body
+    }).catch(function(){});
+  }
+})();`;
+
+  res.send(script);
+});
+
+// OPTIONS /track/collect - CORS preflight
+app.options('/track/collect', (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.set('Access-Control-Allow-Headers', 'Content-Type');
+  res.status(204).end();
+});
+
+// POST /track/collect - 接收追踪数据
+app.post('/track/collect', async (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  try {
+    const payload = req.body || {};
+    const siteId = parseInt(payload.siteId, 10);
+    const code = payload.code;
+
+    if (!siteId || !code) {
+      return res.status(400).json({ error: 'invalid payload' });
+    }
+
+    const valid = await validateTrackingCode(siteId, code);
+    if (!valid) {
+      return res.status(403).json({ error: 'invalid tracking code' });
+    }
+
+    const logData = await buildLogData(req, payload);
+    if (logData) {
+      await enqueueTrackingLog(logData);
+    }
+
+    res.status(204).end();
+  } catch (error) {
+    console.error('追踪数据接收错误:', error);
+    res.status(500).json({ error: 'server error' });
+  }
+});
 
 // GET /track - 接收前端统计请求
 app.get('/track', (req, res) => {

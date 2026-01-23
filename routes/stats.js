@@ -55,6 +55,25 @@ router.get('/:siteId/overview', authenticateToken, verifySiteOwnership, async (r
       [siteId]
     );
 
+    const newVisitorResult = await query(
+      `SELECT COUNT(*) as new_visitors
+       FROM ip_logs
+       WHERE site_id = $1 AND is_new_visitor = true`,
+      [siteId]
+    );
+
+    const avgDurationResult = await query(
+      `SELECT AVG(duration) as avg_duration FROM (
+        SELECT
+          session_id,
+          EXTRACT(EPOCH FROM (MAX(visit_time) - MIN(visit_time))) as duration
+        FROM ip_logs
+        WHERE site_id = $1 AND session_id IS NOT NULL
+        GROUP BY session_id
+      ) as session_durations`,
+      [siteId]
+    );
+
     const overview = {
       totalVisits: parseInt(totalResult.rows[0].total_visits),
       uniqueIps: parseInt(totalResult.rows[0].unique_ips),
@@ -62,6 +81,10 @@ router.get('/:siteId/overview', authenticateToken, verifySiteOwnership, async (r
       todayUniqueIps: parseInt(todayResult.rows[0].today_unique_ips),
       weekVisits: parseInt(weekResult.rows[0].week_visits),
       monthVisits: parseInt(monthResult.rows[0].month_visits),
+      newVisitors: parseInt(newVisitorResult.rows[0].new_visitors),
+      avgVisitDuration: avgDurationResult.rows[0].avg_duration
+        ? Math.round(parseFloat(avgDurationResult.rows[0].avg_duration))
+        : 0,
     };
 
     // 缓存结果
