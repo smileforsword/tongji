@@ -404,7 +404,7 @@ const renderWorldMap = () => {
   if (!worldMapRef.value) return
 
   if (!worldMapInstance) {
-    worldMapInstance = echarts.init(worldMapRef.value)
+    worldMapInstance = echarts.init(worldMapRef.value, null, { renderer: 'svg' })
   }
 
   const data = (locations.value.countries || [])
@@ -431,7 +431,7 @@ const renderWorldMap = () => {
       max: maxValue,
       show: false,
       inRange: {
-        color: ['#c7d2fe', '#60a5fa', '#1d4ed8']
+        color: ['#dbeafe', '#60a5fa', '#1d4ed8']
       }
     },
     series: [
@@ -442,12 +442,12 @@ const renderWorldMap = () => {
         nameProperty: 'id',
         emphasis: { label: { show: false } },
         itemStyle: {
-          areaColor: '#1f2937',
-          borderColor: 'rgba(148, 163, 184, 0.45)'
+          areaColor: '#e2e8f0',
+          borderColor: '#94a3b8'
         },
         emphasis: {
           itemStyle: {
-            areaColor: '#60a5fa'
+            areaColor: '#38bdf8'
           }
         },
         data
@@ -676,10 +676,10 @@ onUnmounted(() => {
 
 .map-container {
   margin-top: 16px;
-  background: rgba(15, 23, 42, 0.85);
+  background: #f8fafc;
   border-radius: 12px;
   padding: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(15, 23, 42, 0.15);
 }
 
 .world-map {
