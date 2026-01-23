@@ -58,6 +58,7 @@ const sidebarOpen = ref(false)
 const navItems = [
   { label: '仪表盘', to: '/user/dashboard', icon: '📊' },
   { label: '站点管理', to: '/user/sites', icon: '🗂️' },
+  { label: 'IP列表', to: '/user/ips', icon: '🧭' },
   { label: '追踪代码', to: '/user/tracking', icon: '🔗' }
 ]
 

@@ -54,6 +54,7 @@
                 <th>独立IP数</th>
                 <th>最后访问</th>
                 <th>创建时间</th>
+                <th>详情</th>
               </tr>
             </thead>
             <tbody>
@@ -78,6 +79,11 @@
                 <td class="number-cell">{{ formatNumber(site.uniqueIps) }}</td>
                 <td>{{ formatDate(site.lastVisit) }}</td>
                 <td>{{ formatDate(site.createdAt) }}</td>
+                <td>
+                  <router-link :to="`/admin/sites/${site.id}`" class="detail-link">
+                    查看
+                  </router-link>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -250,6 +256,16 @@ td {
   padding: 12px;
   color: var(--text);
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.detail-link {
+  color: #fdba74;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.detail-link:hover {
+  text-decoration: underline;
 }
 
 .url-cell a {

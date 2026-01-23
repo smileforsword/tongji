@@ -38,6 +38,11 @@ const routes = [
         component: () => import('@/pages/user/SiteManage.vue')
       },
       {
+        path: 'ips',
+        name: 'UserIpList',
+        component: () => import('@/pages/user/IpList.vue')
+      },
+      {
         path: 'tracking',
         name: 'TrackingCode',
         component: () => import('@/pages/user/TrackingCode.vue')
@@ -64,6 +69,11 @@ const routes = [
         path: 'sites',
         name: 'SiteStats',
         component: () => import('@/pages/admin/SiteStats.vue')
+      },
+      {
+        path: 'sites/:id',
+        name: 'AdminSiteDetail',
+        component: () => import('@/pages/admin/SiteDetail.vue')
       }
     ]
   }
