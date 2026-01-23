@@ -195,7 +195,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { sitesAPI, statsAPI } from '@/services/api'
 import { Chart, registerables } from 'chart.js'
 import * as echarts from 'echarts'
@@ -280,6 +280,8 @@ const loadStats = async () => {
 
     // 渲染图表
     renderChart()
+    await nextTick()
+    renderWorldMap()
   } catch (error) {
     console.error('加载统计数据失败:', error)
   } finally {
@@ -440,8 +442,13 @@ const renderWorldMap = () => {
         nameProperty: 'id',
         emphasis: { label: { show: false } },
         itemStyle: {
-          areaColor: '#111827',
-          borderColor: 'rgba(148, 163, 184, 0.35)'
+          areaColor: '#1f2937',
+          borderColor: 'rgba(148, 163, 184, 0.45)'
+        },
+        emphasis: {
+          itemStyle: {
+            areaColor: '#60a5fa'
+          }
         },
         data
       }
@@ -669,7 +676,7 @@ onUnmounted(() => {
 
 .map-container {
   margin-top: 16px;
-  background: rgba(2, 6, 23, 0.6);
+  background: rgba(15, 23, 42, 0.85);
   border-radius: 12px;
   padding: 12px;
   border: 1px solid rgba(255, 255, 255, 0.06);
@@ -677,7 +684,8 @@ onUnmounted(() => {
 
 .world-map {
   width: 100%;
-  height: 260px;
+  height: 280px;
+  min-height: 280px;
 }
 
 .map-empty {
