@@ -108,7 +108,25 @@
           </div>
 
           <div class="panel">
-            <h2>{{ $t('dashboard.locations') }}</h2>
+            <div class="panel-header">
+              <h2>{{ $t('dashboard.locations') }}</h2>
+              <div class="tab-group">
+                <button
+                  class="tab-btn"
+                  :class="{ active: mapMode === 'country' }"
+                  @click="mapMode = 'country'"
+                >
+                  国家
+                </button>
+                <button
+                  class="tab-btn"
+                  :class="{ active: mapMode === 'city' }"
+                  @click="mapMode = 'city'"
+                >
+                  城市
+                </button>
+              </div>
+            </div>
             <div class="location-grid">
               <div>
                 <h3>{{ $t('stats.country') }}</h3>
@@ -131,8 +149,27 @@
                 </div>
               </div>
             </div>
-            <div class="map-container">
+            <div class="map-container" v-if="mapMode === 'country'">
               <div ref="worldMapRef" class="world-map"></div>
+              <div v-if="locations.countries.length === 0" class="map-empty">暂无国家数据</div>
+            </div>
+            <div class="map-container" v-else>
+              <div class="map-tools">
+                <label>选择国家</label>
+                <select v-model="selectedCountry" class="map-select">
+                  <option value="">全部</option>
+                  <option v-for="country in countryOptions" :key="country" :value="country">
+                    {{ country }}
+                  </option>
+                </select>
+              </div>
+              <div class="city-list">
+                <div v-for="city in filteredCities" :key="city.city" class="list-row">
+                  <span class="list-label">{{ city.city || 'Unknown' }}</span>
+                  <span class="list-value">{{ formatNumber(city.visitCount) }}</span>
+                </div>
+                <div v-if="filteredCities.length === 0" class="no-data">暂无城市数据</div>
+              </div>
             </div>
           </div>
 
@@ -214,7 +251,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted, watch, computed } from 'vue'
 import { sitesAPI, statsAPI } from '@/services/api'
 import { Chart, registerables } from 'chart.js'
 import * as echarts from 'echarts'
@@ -240,6 +277,8 @@ const ipDetail = ref(null)
 const selectedRange = ref('7d')
 const timelineChart = ref(null)
 const worldMapRef = ref(null)
+const mapMode = ref('country')
+const selectedCountry = ref('')
 let chartInstance = null
 let worldMapInstance = null
 
@@ -462,6 +501,17 @@ const renderWorldMap = () => {
   })
 }
 
+const countryOptions = computed(() => {
+  return (locations.value.countries || [])
+    .map((item) => item.country)
+    .filter((item) => item && item !== 'Local' && item !== 'Unknown')
+})
+
+const filteredCities = computed(() => {
+  if (!selectedCountry.value) return locations.value.cities || []
+  return (locations.value.cities || []).filter((item) => item.country === selectedCountry.value)
+})
+
 const openIpDetail = async (ip) => {
   if (!selectedSiteId.value) return
   try {
@@ -513,6 +563,9 @@ watch(
   () => locations.value,
   () => {
     renderWorldMap()
+    if (!selectedCountry.value && countryOptions.value.length > 0) {
+      selectedCountry.value = countryOptions.value[0]
+    }
   },
   { deep: true }
 )
@@ -637,6 +690,37 @@ onUnmounted(() => {
   padding: 20px;
 }
 
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.tab-group {
+  display: inline-flex;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 4px;
+  border-radius: 999px;
+}
+
+.tab-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.tab-btn.active {
+  background: rgba(56, 189, 248, 0.25);
+  color: #e0f2fe;
+}
+
 .panel h2 {
   margin: 0 0 12px;
   font-size: 18px;
@@ -685,6 +769,33 @@ onUnmounted(() => {
 .world-map {
   width: 100%;
   height: 260px;
+}
+
+.map-empty {
+  text-align: center;
+  padding: 18px 0 6px;
+  color: var(--muted);
+}
+
+.map-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.map-select {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e5e7eb;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+.city-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .ip-detail-section {
