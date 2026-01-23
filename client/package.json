@@ -14,10 +14,12 @@
     "echarts": "^6.0.0",
     "pinia": "^2.1.7",
     "sweetalert2": "^11.12.4",
+    "topojson-client": "^3.1.0",
     "vue": "^3.4.15",
     "vue-chartjs": "^5.3.0",
     "vue-i18n": "^9.9.0",
-    "vue-router": "^4.2.5"
+    "vue-router": "^4.2.5",
+    "world-atlas": "^2.0.2"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.3",

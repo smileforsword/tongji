@@ -218,10 +218,12 @@ import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { sitesAPI, statsAPI } from '@/services/api'
 import { Chart, registerables } from 'chart.js'
 import * as echarts from 'echarts'
-import worldMapJson from 'echarts/map/json/world.json'
+import { feature } from 'topojson-client'
+import worldTopoJson from 'world-atlas/countries-110m.json'
 
 Chart.register(...registerables)
-echarts.registerMap('world', worldMapJson)
+const worldGeoJson = feature(worldTopoJson, worldTopoJson.objects.countries)
+echarts.registerMap('world', worldGeoJson)
 
 const loading = ref(true)
 const sites = ref([])
@@ -381,7 +383,7 @@ const renderChart = () => {
 const resolveCountryName = (code) => {
   const mapping = {
     CN: 'China',
-    US: 'United States',
+    US: 'United States of America',
     JP: 'Japan',
     GB: 'United Kingdom',
     DE: 'Germany',
