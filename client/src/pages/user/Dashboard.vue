@@ -200,7 +200,7 @@ import { sitesAPI, statsAPI } from '@/services/api'
 import { Chart, registerables } from 'chart.js'
 import * as echarts from 'echarts'
 import { feature } from 'topojson-client'
-import worldTopoJson from 'world-atlas/countries-110m.json'
+import worldTopoJson from 'world-atlas/countries-50m.json'
 
 Chart.register(...registerables)
 const worldGeoJson = feature(worldTopoJson, worldTopoJson.objects.countries)
@@ -368,32 +368,32 @@ const renderChart = () => {
   })
 }
 
-const resolveCountryId = (code) => {
+const resolveCountryName = (code) => {
   const mapping = {
-    CN: 156,
-    US: 840,
-    JP: 392,
-    GB: 826,
-    DE: 276,
-    FR: 250,
-    KR: 410,
-    RU: 643,
-    IN: 356,
-    CA: 124,
-    AU: 36,
-    BR: 76,
-    IT: 380,
-    ES: 724,
-    NL: 528,
-    SE: 752,
-    SG: 702,
-    HK: 344,
-    TW: 158,
-    MO: 446,
-    MX: 484,
-    ZA: 710,
-    TR: 792,
-    AR: 32
+    CN: 'China',
+    US: 'United States of America',
+    JP: 'Japan',
+    GB: 'United Kingdom',
+    DE: 'Germany',
+    FR: 'France',
+    KR: 'South Korea',
+    RU: 'Russia',
+    IN: 'India',
+    CA: 'Canada',
+    AU: 'Australia',
+    BR: 'Brazil',
+    IT: 'Italy',
+    ES: 'Spain',
+    NL: 'Netherlands',
+    SE: 'Sweden',
+    SG: 'Singapore',
+    HK: 'Hong Kong',
+    TW: 'Taiwan',
+    MO: 'Macau',
+    MX: 'Mexico',
+    ZA: 'South Africa',
+    TR: 'Turkey',
+    AR: 'Argentina'
   }
   if (!code) return null
   if (code === 'Local' || code === 'Unknown') return null
@@ -404,16 +404,16 @@ const renderWorldMap = () => {
   if (!worldMapRef.value) return
 
   if (!worldMapInstance) {
-    worldMapInstance = echarts.init(worldMapRef.value, null, { renderer: 'svg' })
+    worldMapInstance = echarts.init(worldMapRef.value, null, { renderer: 'canvas' })
   }
 
   worldMapInstance.clear()
 
   const data = (locations.value.countries || [])
     .map((item) => {
-      const id = resolveCountryId(item.country)
-      if (!id) return null
-      return { name: String(id), value: item.visitCount }
+      const name = resolveCountryName(item.country)
+      if (!name) return null
+      return { name, value: item.visitCount }
     })
     .filter(Boolean)
 
@@ -423,17 +423,22 @@ const renderWorldMap = () => {
     backgroundColor: 'transparent',
     tooltip: {
       trigger: 'item',
+      renderMode: 'html',
+      confine: true,
       formatter: (params) => {
         if (!params.name) return ''
         return `${params.name}<br/>访问: ${params.value || 0}`
       }
     },
     visualMap: {
-      min: 0,
+      min: 1,
       max: maxValue,
       show: false,
       inRange: {
-        color: ['#dbeafe', '#60a5fa', '#1d4ed8']
+        color: ['#dbeafe', '#93c5fd', '#2563eb']
+      },
+      outOfRange: {
+        color: ['#e2e8f0']
       }
     },
     series: [
@@ -441,17 +446,16 @@ const renderWorldMap = () => {
         type: 'map',
         map: 'world',
         roam: false,
-        nameProperty: 'id',
-        emphasis: { label: { show: false } },
+        animation: false,
+        emphasis: { disabled: true },
+        selectedMode: false,
         itemStyle: {
           areaColor: '#e2e8f0',
-          borderColor: '#94a3b8'
+          borderColor: '#94a3b8',
+          borderWidth: 0.4,
+          borderJoin: 'round'
         },
-        emphasis: {
-          itemStyle: {
-            areaColor: '#38bdf8'
-          }
-        },
+        label: { show: false },
         data
       }
     ]
@@ -690,10 +694,10 @@ onUnmounted(() => {
 
 .map-container {
   margin-top: 16px;
-  background: #f8fafc;
+  background: rgba(15, 23, 42, 0.75);
   border-radius: 12px;
   padding: 12px;
-  border: 1px solid rgba(15, 23, 42, 0.15);
+  border: 1px solid rgba(148, 163, 184, 0.25);
 }
 
 .world-map {
