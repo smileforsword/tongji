@@ -218,9 +218,10 @@ import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { sitesAPI, statsAPI } from '@/services/api'
 import { Chart, registerables } from 'chart.js'
 import * as echarts from 'echarts'
-import 'echarts/map/js/world'
+import worldMapJson from 'echarts/map/json/world.json'
 
 Chart.register(...registerables)
+echarts.registerMap('world', worldMapJson)
 
 const loading = ref(true)
 const sites = ref([])
