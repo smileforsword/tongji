@@ -175,18 +175,60 @@ router.get('/:siteId/ips', authenticateToken, verifySiteOwnership, async (req, r
 
     // 查询IP列表
     const result = await query(
-      `SELECT
-        ip_address,
-        COUNT(*) as visit_count,
-        MAX(visit_time) as last_visit,
-        MIN(visit_time) as first_visit,
-        country,
-        city
-       FROM ip_logs
-       WHERE site_id = $1
-       GROUP BY ip_address, country, city
-       ORDER BY visit_count DESC
-       LIMIT $2`,
+      `WITH ip_stats AS (
+        SELECT
+          ip_address,
+          COUNT(*) AS visit_count,
+          MAX(visit_time) AS last_visit,
+          MIN(visit_time) AS first_visit,
+          MAX(country) FILTER (WHERE country IS NOT NULL) AS country,
+          MAX(city) FILTER (WHERE city IS NOT NULL) AS city
+        FROM ip_logs
+        WHERE site_id = $1
+        GROUP BY ip_address
+        ORDER BY visit_count DESC
+        LIMIT $2
+      ),
+      latest_logs AS (
+        SELECT DISTINCT ON (ip_address)
+          ip_address,
+          referrer_url,
+          entry_url,
+          browser,
+          is_new_visitor
+        FROM ip_logs
+        WHERE site_id = $1
+        ORDER BY ip_address, visit_time DESC
+      ),
+      avg_durations AS (
+        SELECT ip_address, AVG(duration) AS avg_duration
+        FROM (
+          SELECT
+            ip_address,
+            session_id,
+            EXTRACT(EPOCH FROM (MAX(visit_time) - MIN(visit_time))) AS duration
+          FROM ip_logs
+          WHERE site_id = $1 AND session_id IS NOT NULL
+          GROUP BY ip_address, session_id
+        ) AS sessions
+        GROUP BY ip_address
+      )
+      SELECT
+        s.ip_address,
+        s.visit_count,
+        s.last_visit,
+        s.first_visit,
+        s.country,
+        s.city,
+        l.referrer_url,
+        l.entry_url,
+        l.browser,
+        l.is_new_visitor,
+        d.avg_duration
+      FROM ip_stats s
+      LEFT JOIN latest_logs l ON l.ip_address = s.ip_address
+      LEFT JOIN avg_durations d ON d.ip_address = s.ip_address
+      ORDER BY s.visit_count DESC`,
       [siteId, limit]
     );
 
@@ -197,11 +239,164 @@ router.get('/:siteId/ips', authenticateToken, verifySiteOwnership, async (req, r
       firstVisit: row.first_visit,
       country: row.country,
       city: row.city,
+      referrerUrl: row.referrer_url,
+      entryUrl: row.entry_url,
+      browser: row.browser,
+      isNewVisitor: row.is_new_visitor,
+      avgVisitDuration: row.avg_duration ? Math.round(parseFloat(row.avg_duration)) : 0,
     }));
 
     res.json(ips);
   } catch (error) {
     console.error('获取IP列表错误:', error);
+    res.status(500).json({ error: '服务器错误' });
+  }
+});
+
+/**
+ * GET /api/stats/:siteId/ips/:ip
+ * 获取指定IP的详情
+ */
+router.get('/:siteId/ips/:ip', authenticateToken, verifySiteOwnership, async (req, res) => {
+  try {
+    const { siteId } = req.params;
+    const ip = decodeURIComponent(req.params.ip);
+
+    const result = await query(
+      `WITH ip_stats AS (
+        SELECT
+          ip_address,
+          COUNT(*) AS visit_count,
+          MAX(visit_time) AS last_visit,
+          MIN(visit_time) AS first_visit,
+          MAX(country) FILTER (WHERE country IS NOT NULL) AS country,
+          MAX(city) FILTER (WHERE city IS NOT NULL) AS city
+        FROM ip_logs
+        WHERE site_id = $1 AND ip_address::text = $2
+        GROUP BY ip_address
+      ),
+      latest_log AS (
+        SELECT referrer_url, entry_url, browser, is_new_visitor
+        FROM ip_logs
+        WHERE site_id = $1 AND ip_address::text = $2
+        ORDER BY visit_time DESC
+        LIMIT 1
+      ),
+      avg_duration AS (
+        SELECT AVG(duration) AS avg_duration
+        FROM (
+          SELECT
+            session_id,
+            EXTRACT(EPOCH FROM (MAX(visit_time) - MIN(visit_time))) AS duration
+          FROM ip_logs
+          WHERE site_id = $1 AND ip_address::text = $2 AND session_id IS NOT NULL
+          GROUP BY session_id
+        ) AS sessions
+      )
+      SELECT
+        s.ip_address,
+        s.visit_count,
+        s.last_visit,
+        s.first_visit,
+        s.country,
+        s.city,
+        l.referrer_url,
+        l.entry_url,
+        l.browser,
+        l.is_new_visitor,
+        d.avg_duration
+      FROM ip_stats s
+      LEFT JOIN latest_log l ON true
+      LEFT JOIN avg_duration d ON true`,
+      [siteId, ip]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'IP not found' });
+    }
+
+    const row = result.rows[0];
+    res.json({
+      ipAddress: row.ip_address,
+      visitCount: parseInt(row.visit_count),
+      lastVisit: row.last_visit,
+      firstVisit: row.first_visit,
+      country: row.country,
+      city: row.city,
+      referrerUrl: row.referrer_url,
+      entryUrl: row.entry_url,
+      browser: row.browser,
+      isNewVisitor: row.is_new_visitor,
+      avgVisitDuration: row.avg_duration ? Math.round(parseFloat(row.avg_duration)) : 0,
+    });
+  } catch (error) {
+    console.error('获取IP详情错误:', error);
+    res.status(500).json({ error: '服务器错误' });
+  }
+});
+
+/**
+ * GET /api/stats/:siteId/sources
+ * 获取来源页面统计
+ */
+router.get('/:siteId/sources', authenticateToken, verifySiteOwnership, async (req, res) => {
+  try {
+    const { siteId } = req.params;
+    const { limit = 10 } = req.query;
+
+    const result = await query(
+      `SELECT
+        COALESCE(NULLIF(referrer_url, ''), 'Direct / None') AS source,
+        COUNT(*) AS visit_count,
+        COUNT(DISTINCT ip_address) AS unique_ips
+       FROM ip_logs
+       WHERE site_id = $1
+       GROUP BY COALESCE(NULLIF(referrer_url, ''), 'Direct / None')
+       ORDER BY visit_count DESC
+       LIMIT $2`,
+      [siteId, limit]
+    );
+
+    res.json(result.rows.map(row => ({
+      source: row.source,
+      visitCount: parseInt(row.visit_count),
+      uniqueIps: parseInt(row.unique_ips),
+    })));
+  } catch (error) {
+    console.error('获取来源统计错误:', error);
+    res.status(500).json({ error: '服务器错误' });
+  }
+});
+
+/**
+ * GET /api/stats/:siteId/browsers
+ * 获取浏览器分布
+ */
+router.get('/:siteId/browsers', authenticateToken, verifySiteOwnership, async (req, res) => {
+  try {
+    const { siteId } = req.params;
+    const { limit = 10 } = req.query;
+
+    const result = await query(
+      `SELECT
+        COALESCE(NULLIF(browser, ''), 'Unknown') AS browser,
+        COUNT(*) AS visit_count,
+        COUNT(DISTINCT ip_address) AS unique_ips
+       FROM ip_logs
+       WHERE site_id = $1
+       GROUP BY COALESCE(NULLIF(browser, ''), 'Unknown')
+       ORDER BY visit_count DESC
+       LIMIT $2`,
+      [siteId, limit]
+    );
+
+    res.json(result.rows.map(row => ({
+      browser: row.browser,
+      visitCount: parseInt(row.visit_count),
+      uniqueIps: parseInt(row.unique_ips),
+    })));
+  } catch (error) {
+    console.error('获取浏览器分布错误:', error);
     res.status(500).json({ error: '服务器错误' });
   }
 });

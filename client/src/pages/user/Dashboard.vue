@@ -84,65 +84,101 @@
           </div>
         </div>
 
-        <!-- 地理分布 -->
-        <div class="location-section">
-          <h2>{{ $t('dashboard.locations') }}</h2>
-          <div class="location-grid">
-            <div class="location-column">
-              <h3>{{ $t('stats.country') }}</h3>
-              <div class="location-list">
-                <div
-                  v-for="loc in locations.countries"
-                  :key="loc.country"
-                  class="location-item"
-                >
-                  <span class="location-name">{{ loc.country || 'Unknown' }}</span>
-                  <span class="location-count">{{ loc.visitCount }}</span>
-                </div>
-                <div v-if="locations.countries.length === 0" class="no-data">
-                  暂无数据
+        <div class="insights-grid">
+          <div class="panel">
+            <h2>主要来源</h2>
+            <div class="list">
+              <div v-for="item in sources" :key="item.source" class="list-row">
+                <span class="list-label">{{ item.source }}</span>
+                <span class="list-value">{{ formatNumber(item.visitCount) }}</span>
+              </div>
+              <div v-if="sources.length === 0" class="no-data">暂无数据</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>{{ $t('dashboard.topPages') }}</h2>
+            <div class="list">
+              <div v-for="page in topPages" :key="page.urlPath" class="list-row">
+                <span class="list-label">{{ page.urlPath }}</span>
+                <span class="list-value">{{ formatNumber(page.visitCount) }}</span>
+              </div>
+              <div v-if="topPages.length === 0" class="no-data">暂无数据</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>{{ $t('dashboard.locations') }}</h2>
+            <div class="location-grid">
+              <div>
+                <h3>{{ $t('stats.country') }}</h3>
+                <div class="list">
+                  <div v-for="loc in locations.countries" :key="loc.country" class="list-row">
+                    <span class="list-label">{{ loc.country || 'Unknown' }}</span>
+                    <span class="list-value">{{ formatNumber(loc.visitCount) }}</span>
+                  </div>
+                  <div v-if="locations.countries.length === 0" class="no-data">暂无数据</div>
                 </div>
               </div>
-            </div>
-            <div class="location-column">
-              <h3>{{ $t('stats.city') }}</h3>
-              <div class="location-list">
-                <div
-                  v-for="loc in locations.cities"
-                  :key="loc.city"
-                  class="location-item"
-                >
-                  <span class="location-name">{{ loc.city || 'Unknown' }}</span>
-                  <span class="location-count">{{ loc.visitCount }}</span>
-                </div>
-                <div v-if="locations.cities.length === 0" class="no-data">
-                  暂无数据
+              <div>
+                <h3>{{ $t('stats.city') }}</h3>
+                <div class="list">
+                  <div v-for="loc in locations.cities" :key="loc.city" class="list-row">
+                    <span class="list-label">{{ loc.city || 'Unknown' }}</span>
+                    <span class="list-value">{{ formatNumber(loc.visitCount) }}</span>
+                  </div>
+                  <div v-if="locations.cities.length === 0" class="no-data">暂无数据</div>
                 </div>
               </div>
             </div>
           </div>
+
+          <div class="panel">
+            <h2>浏览器</h2>
+            <div class="list">
+              <div v-for="item in browsers" :key="item.browser" class="list-row">
+                <span class="list-label">{{ item.browser }}</span>
+                <span class="list-value">{{ formatNumber(item.visitCount) }}</span>
+              </div>
+              <div v-if="browsers.length === 0" class="no-data">暂无数据</div>
+            </div>
+          </div>
         </div>
 
-        <!-- 热门页面 -->
-        <div class="pages-section">
-          <h2>{{ $t('dashboard.topPages') }}</h2>
-          <div class="pages-table">
+        <div class="ip-detail-section">
+          <div class="section-header">
+            <h2>IP详细信息</h2>
+            <span class="muted">点击IP可查看侧边栏详情</span>
+          </div>
+          <div class="ip-table">
             <table>
               <thead>
                 <tr>
-                  <th>{{ $t('stats.urlPath') }}</th>
-                  <th>{{ $t('stats.visitCount') }}</th>
-                  <th>{{ $t('stats.uniqueVisitors') }}</th>
+                  <th>{{ $t('stats.ipAddress') }}</th>
+                  <th>访问时间</th>
+                  <th>来源页面</th>
+                  <th>入口页面</th>
+                  <th>新访客</th>
+                  <th>平均访问时间</th>
+                  <th>浏览量(PV)</th>
+                  <th>浏览器</th>
+                  <th>{{ $t('stats.city') }}</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="page in topPages" :key="page.urlPath">
-                  <td class="url-cell">{{ page.urlPath }}</td>
-                  <td>{{ page.visitCount }}</td>
-                  <td>{{ page.uniqueVisitors }}</td>
+                <tr v-for="item in ipList" :key="item.ipAddress" @click="openIpDetail(item.ipAddress)">
+                  <td class="mono">{{ item.ipAddress }}</td>
+                  <td>{{ formatDateTime(item.lastVisit) }}</td>
+                  <td class="ellipsis">{{ item.referrerUrl || '-' }}</td>
+                  <td class="ellipsis">{{ item.entryUrl || '-' }}</td>
+                  <td>{{ item.isNewVisitor ? '是' : '否' }}</td>
+                  <td>{{ formatDuration(item.avgVisitDuration) }}</td>
+                  <td>{{ formatNumber(item.visitCount) }}</td>
+                  <td>{{ item.browser || '-' }}</td>
+                  <td>{{ item.city || '-' }}</td>
                 </tr>
-                <tr v-if="topPages.length === 0">
-                  <td colspan="3" class="no-data">暂无数据</td>
+                <tr v-if="ipList.length === 0">
+                  <td colspan="9" class="no-data">暂无数据</td>
                 </tr>
               </tbody>
             </table>
@@ -151,6 +187,27 @@
       </div>
     </div>
   </div>
+
+  <div v-if="ipDetail" class="sidebar-overlay" @click="closeIpDetail"></div>
+  <aside v-if="ipDetail" class="ip-sidebar">
+    <div class="sidebar-header">
+      <h3>IP详情</h3>
+      <button class="ghost-btn" @click="closeIpDetail">关闭</button>
+    </div>
+    <div class="sidebar-content">
+      <div class="detail-row"><span>IP地址</span><span class="mono">{{ ipDetail.ipAddress }}</span></div>
+      <div class="detail-row"><span>访问时间</span><span>{{ formatDateTime(ipDetail.lastVisit) }}</span></div>
+      <div class="detail-row"><span>首次访问</span><span>{{ formatDateTime(ipDetail.firstVisit) }}</span></div>
+      <div class="detail-row"><span>来源页面</span><span class="ellipsis">{{ ipDetail.referrerUrl || '-' }}</span></div>
+      <div class="detail-row"><span>入口页面</span><span class="ellipsis">{{ ipDetail.entryUrl || '-' }}</span></div>
+      <div class="detail-row"><span>新访客</span><span>{{ ipDetail.isNewVisitor ? '是' : '否' }}</span></div>
+      <div class="detail-row"><span>平均访问时间</span><span>{{ formatDuration(ipDetail.avgVisitDuration) }}</span></div>
+      <div class="detail-row"><span>浏览量(PV)</span><span>{{ formatNumber(ipDetail.visitCount) }}</span></div>
+      <div class="detail-row"><span>浏览器</span><span>{{ ipDetail.browser || '-' }}</span></div>
+      <div class="detail-row"><span>城市</span><span>{{ ipDetail.city || '-' }}</span></div>
+      <div class="detail-row"><span>国家</span><span>{{ ipDetail.country || '-' }}</span></div>
+    </div>
+  </aside>
 </template>
 
 <script setup>
@@ -168,6 +225,10 @@ const realtime = ref({})
 const timeline = ref([])
 const locations = ref({ countries: [], cities: [] })
 const topPages = ref([])
+const sources = ref([])
+const browsers = ref([])
+const ipList = ref([])
+const ipDetail = ref(null)
 const selectedRange = ref('7d')
 const timelineChart = ref(null)
 let chartInstance = null
@@ -201,12 +262,15 @@ const loadStats = async () => {
   loading.value = true
   try {
     // 加载所有统计数据
-    const [overviewData, timelineData, locationsData, pagesData, realtimeData] = await Promise.all([
+    const [overviewData, timelineData, locationsData, pagesData, realtimeData, sourcesData, browsersData, ipsData] = await Promise.all([
       statsAPI.getOverview(selectedSiteId.value),
       statsAPI.getTimeline(selectedSiteId.value, selectedRange.value),
       statsAPI.getLocations(selectedSiteId.value),
       statsAPI.getTopPages(selectedSiteId.value, 10),
-      statsAPI.getRealtime(selectedSiteId.value)
+      statsAPI.getRealtime(selectedSiteId.value),
+      statsAPI.getSources(selectedSiteId.value, 10),
+      statsAPI.getBrowsers(selectedSiteId.value, 10),
+      statsAPI.getIPs(selectedSiteId.value, 20)
     ])
 
     overview.value = overviewData
@@ -214,6 +278,9 @@ const loadStats = async () => {
     locations.value = locationsData
     topPages.value = pagesData
     realtime.value = realtimeData
+    sources.value = sourcesData
+    browsers.value = browsersData
+    ipList.value = ipsData
 
     // 渲染图表
     renderChart()
@@ -301,6 +368,37 @@ const renderChart = () => {
       }
     }
   })
+}
+
+const openIpDetail = async (ip) => {
+  if (!selectedSiteId.value) return
+  try {
+    ipDetail.value = await statsAPI.getIpDetail(selectedSiteId.value, ip)
+  } catch (error) {
+    console.error('加载IP详情失败:', error)
+  }
+}
+
+const closeIpDetail = () => {
+  ipDetail.value = null
+}
+
+const formatNumber = (value) => {
+  if (value === null || value === undefined) return '0'
+  return Number(value).toLocaleString('zh-CN')
+}
+
+const formatDateTime = (value) => {
+  if (!value) return '-'
+  return new Date(value).toLocaleString('zh-CN')
+}
+
+const formatDuration = (seconds) => {
+  if (!seconds) return '0s'
+  const mins = Math.floor(seconds / 60)
+  const secs = Math.floor(seconds % 60)
+  if (mins === 0) return `${secs}s`
+  return `${mins}m ${secs}s`
 }
 
 const loadRealtime = async () => {
@@ -420,6 +518,169 @@ onUnmounted(() => {
   background: rgba(255, 255, 255, 0.08);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.insights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.panel h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.list-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.list-label {
+  max-width: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-value {
+  font-weight: 600;
+}
+
+.location-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.ip-detail-section {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.ip-table {
+  overflow-x: auto;
+}
+
+.ip-table table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 1200px;
+}
+
+.ip-table th,
+.ip-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  text-align: left;
+}
+
+.ip-table tbody tr {
+  cursor: pointer;
+}
+
+.ip-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.mono {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+}
+
+.ellipsis {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 7, 18, 0.6);
+  z-index: 50;
+}
+
+.ip-sidebar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: min(420px, 90vw);
+  height: 100vh;
+  background: #0f172a;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+}
+
+.sidebar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.sidebar-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.ghost-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
+  color: #f8fafc;
+  cursor: pointer;
+}
+
+@media (max-width: 960px) {
+  .location-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .stat-icon {

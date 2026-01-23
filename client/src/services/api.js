@@ -62,9 +62,12 @@ export const statsAPI = {
   getOverview: (siteId) => api.get(`/stats/${siteId}/overview`),
   getTimeline: (siteId, range) => api.get(`/stats/${siteId}/timeline?range=${range}`),
   getIPs: (siteId, limit = 100) => api.get(`/stats/${siteId}/ips?limit=${limit}`),
+  getIpDetail: (siteId, ip) => api.get(`/stats/${siteId}/ips/${encodeURIComponent(ip)}`),
   getLocations: (siteId) => api.get(`/stats/${siteId}/locations`),
   getRealtime: (siteId) => api.get(`/stats/${siteId}/realtime`),
-  getTopPages: (siteId, limit = 20) => api.get(`/stats/${siteId}/top-pages?limit=${limit}`)
+  getTopPages: (siteId, limit = 20) => api.get(`/stats/${siteId}/top-pages?limit=${limit}`),
+  getSources: (siteId, limit = 10) => api.get(`/stats/${siteId}/sources?limit=${limit}`),
+  getBrowsers: (siteId, limit = 10) => api.get(`/stats/${siteId}/browsers?limit=${limit}`)
 }
 
 // 管理员API
