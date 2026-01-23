@@ -46,6 +46,35 @@
             <pre><code>{{ trackingScript }}</code></pre>
           </div>
 
+          <div class="icon-picker">
+            <h3>图标样式</h3>
+            <div class="icon-options">
+              <button
+                v-for="option in iconOptions"
+                :key="option.type"
+                :class="['icon-option', { active: currentIconType === option.type }]"
+                @click="updateIcon(option.type)"
+              >
+                <span class="icon-preview" :class="`type-${option.type}`" :style="{ '--icon-color': currentIconColor }">
+                  <span v-if="option.type === 'spark'" class="icon-svg">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 2l2.2 6.2L20 10l-5.8 1.8L12 18l-2.2-6.2L4 10l5.8-1.8L12 2z" />
+                    </svg>
+                  </span>
+                  <span v-else-if="option.type === 'bars'" class="icon-svg">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="3" y="10" width="4" height="11" />
+                      <rect x="10" y="6" width="4" height="15" />
+                      <rect x="17" y="3" width="4" height="18" />
+                    </svg>
+                  </span>
+                </span>
+                <span class="icon-label">{{ option.label }}</span>
+              </button>
+            </div>
+            <p class="muted">图标会以固定悬浮徽标形式显示在页面右下角。</p>
+          </div>
+
           <!-- 使用说明 -->
           <div class="instructions">
             <h3>{{ $t('tracking.instructions') }}</h3>
@@ -113,7 +142,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { sitesAPI } from '@/services/api'
-import { notifyError } from '@/utils/alerts'
+import { notifyError, notifySuccess } from '@/utils/alerts'
 
 const route = useRoute()
 const loading = ref(true)
@@ -123,9 +152,45 @@ const trackingCode = ref('')
 const trackingScript = ref('')
 const copied = ref(false)
 
+const iconOptions = [
+  { type: 'dot', label: '圆点' },
+  { type: 'ring', label: '圆环' },
+  { type: 'spark', label: '闪光' },
+  { type: 'bars', label: '柱状' }
+]
+
 const currentSite = computed(() => {
   return sites.value.find(s => s.id === selectedSiteId.value) || {}
 })
+
+const currentIconType = computed(() => {
+  return currentSite.value.icon_style?.type || 'dot'
+})
+
+const currentIconColor = computed(() => {
+  return currentSite.value.icon_style?.color || '#4F46E5'
+})
+
+const updateIcon = async (type) => {
+  if (!selectedSiteId.value) return
+  try {
+    const payload = {
+      type,
+      color: currentIconColor.value,
+      size: currentSite.value.icon_style?.size || 'medium'
+    }
+    await sitesAPI.updateIcon(selectedSiteId.value, payload)
+    const target = sites.value.find(site => site.id === selectedSiteId.value)
+    if (target) {
+      target.icon_style = { ...payload }
+    }
+    await loadTrackingCode()
+    notifySuccess('图标样式已更新')
+  } catch (error) {
+    console.error('更新图标失败:', error)
+    notifyError('更新图标失败')
+  }
+}
 
 const loadSites = async () => {
   loading.value = true
@@ -325,6 +390,83 @@ onMounted(() => {
 
 .code-container code {
   color: var(--accent);
+}
+
+.icon-picker {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.icon-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.icon-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.icon-option.active {
+  border-color: rgba(99, 102, 241, 0.6);
+  background: rgba(99, 102, 241, 0.12);
+}
+
+.icon-preview {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--icon-color);
+  color: var(--icon-color);
+}
+
+.icon-preview.type-ring {
+  background: transparent;
+  border: 2px solid var(--icon-color);
+}
+
+.icon-preview.type-spark,
+.icon-preview.type-bars {
+  background: transparent;
+}
+
+.icon-preview.type-spark .icon-svg,
+.icon-preview.type-bars .icon-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.icon-preview.type-spark svg,
+.icon-preview.type-bars svg {
+  width: 100%;
+  height: 100%;
+  fill: var(--icon-color);
+}
+
+.icon-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--muted);
+  margin-top: 10px;
 }
 
 .instructions {

@@ -78,6 +78,17 @@ app.get('/track.js', (req, res) => {
 
   if (!siteId || !trackingCode) return;
 
+  var scriptEl = document.currentScript;
+  if (!scriptEl) {
+    var scripts = document.getElementsByTagName('script');
+    scriptEl = scripts[scripts.length - 1];
+  }
+
+  var iconType = scriptEl && scriptEl.dataset ? scriptEl.dataset.iconType : 'dot';
+  var iconColor = scriptEl && scriptEl.dataset ? scriptEl.dataset.iconColor : '#4F46E5';
+  var iconSize = scriptEl && scriptEl.dataset ? scriptEl.dataset.iconSize : 'medium';
+  var showIcon = scriptEl && scriptEl.dataset ? scriptEl.dataset.showIcon !== 'false' : true;
+
   var visitorKey = 'ipstats_visitor_' + siteId;
   var sessionKey = 'ipstats_session_' + siteId;
   var entryKey = 'ipstats_entry_' + siteId;
@@ -127,6 +138,49 @@ app.get('/track.js', (req, res) => {
       body: body
     }).catch(function(){});
   }
+
+  if (!showIcon) return;
+
+  var badgeId = 'ipstats-badge-' + siteId;
+  if (document.getElementById(badgeId)) return;
+
+  var sizeMap = { small: 18, medium: 24, large: 32 };
+  var sizePx = sizeMap[iconSize] || 24;
+  var badge = document.createElement('div');
+  badge.id = badgeId;
+  badge.style.position = 'fixed';
+  badge.style.right = '16px';
+  badge.style.bottom = '16px';
+  badge.style.width = sizePx + 'px';
+  badge.style.height = sizePx + 'px';
+  badge.style.zIndex = '2147483647';
+  badge.style.pointerEvents = 'none';
+  badge.style.opacity = '0.85';
+
+  var svg = '';
+  if (iconType === 'ring') {
+    badge.style.border = '2px solid ' + iconColor;
+    badge.style.borderRadius = '999px';
+  } else if (iconType === 'spark') {
+    svg = '<svg width="' + sizePx + '" height="' + sizePx + '" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="M12 2l2.2 6.2L20 10l-5.8 1.8L12 18l-2.2-6.2L4 10l5.8-1.8L12 2z" fill="' + iconColor + '"/>' +
+      '</svg>';
+  } else if (iconType === 'bars') {
+    svg = '<svg width="' + sizePx + '" height="' + sizePx + '" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<rect x="3" y="10" width="4" height="11" fill="' + iconColor + '"/>' +
+      '<rect x="10" y="6" width="4" height="15" fill="' + iconColor + '"/>' +
+      '<rect x="17" y="3" width="4" height="18" fill="' + iconColor + '"/>' +
+      '</svg>';
+  } else {
+    badge.style.background = iconColor;
+    badge.style.borderRadius = '999px';
+  }
+
+  if (svg) {
+    badge.innerHTML = svg;
+  }
+
+  document.body.appendChild(badge);
 })();`;
 
   res.send(script);

@@ -217,10 +217,18 @@ router.get('/:id/tracking-code', authenticateToken, requireUser, async (req, res
 
     const { tracking_code, icon_style } = result.rows[0];
     const serverUrl = process.env.SERVER_URL || 'http://localhost:3000';
+    const iconType = icon_style?.type || 'dot';
+    const iconColor = icon_style?.color || '#4F46E5';
+    const iconSize = icon_style?.size || 'medium';
 
     // 生成追踪代码（JS文件 + 图片兜底）
     const trackingScript = `<!-- IP统计追踪代码 -->
-<script async src="${serverUrl}/track.js?siteId=${id}&code=${tracking_code}"></script>
+<script async
+  src="${serverUrl}/track.js?siteId=${id}&code=${tracking_code}"
+  data-icon-type="${iconType}"
+  data-icon-color="${iconColor}"
+  data-icon-size="${iconSize}"
+></script>
 <noscript>
   <img src="${serverUrl}/track?siteId=${id}&code=${tracking_code}" alt="" width="1" height="1" />
 </noscript>`;
