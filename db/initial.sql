@@ -1431,6 +1431,14 @@ ALTER TABLE ONLY public.sites
 ALTER TABLE ONLY public.stats_daily
     ADD CONSTRAINT stats_daily_site_id_fkey FOREIGN KEY (site_id) REFERENCES public.sites(id) ON DELETE CASCADE;
 
+--
+-- Default admin user
+--
+
+INSERT INTO public.users (username, password_hash, email, role, status)
+VALUES ('admin', '$2b$10$gnjzJU7ieMvPiBWLAjnvIee9Pt4BLkfVbowYHSdnpuHGKC3Vzk3ha', 'admin@example.com', 'admin', 'active')
+ON CONFLICT (username) DO NOTHING;
+
 
 --
 -- PostgreSQL database dump complete
