@@ -35,7 +35,7 @@
         </div>
 
         <!-- 追踪代码显示 -->
-        <div v-if="selectedSiteId && trackingCode" class="tracking-section">
+        <div v-if="selectedSiteId && trackingScript" class="tracking-section">
           <div class="code-header">
             <h2>追踪代码</h2>
             <button @click="copyCode" class="btn btn-primary">
@@ -43,7 +43,7 @@
             </button>
           </div>
           <div class="code-container">
-            <pre><code>{{ trackingCode }}</code></pre>
+            <pre><code>{{ trackingScript }}</code></pre>
           </div>
 
           <!-- 使用说明 -->
@@ -71,7 +71,7 @@
     &lt;p&gt;这是网站内容...&lt;/p&gt;
 
     &lt;!-- 在 &lt;/body&gt; 标签之前插入追踪代码 --&gt;
-    {{ trackingCode }}
+    {{ trackingScript }}
 &lt;/body&gt;
 &lt;/html&gt;</code></pre>
             </div>
@@ -120,6 +120,7 @@ const loading = ref(true)
 const sites = ref([])
 const selectedSiteId = ref('')
 const trackingCode = ref('')
+const trackingScript = ref('')
 const copied = ref(false)
 
 const currentSite = computed(() => {
@@ -152,12 +153,14 @@ const loadSites = async () => {
 const loadTrackingCode = async () => {
   if (!selectedSiteId.value) {
     trackingCode.value = ''
+    trackingScript.value = ''
     return
   }
 
   try {
     const data = await sitesAPI.getTrackingCode(selectedSiteId.value)
     trackingCode.value = data.trackingCode || ''
+    trackingScript.value = data.trackingScript || ''
   } catch (error) {
     console.error('加载追踪代码失败:', error)
     notifyError('加载追踪代码失败')
@@ -166,7 +169,7 @@ const loadTrackingCode = async () => {
 
 const copyCode = async () => {
   try {
-    await navigator.clipboard.writeText(trackingCode.value)
+    await navigator.clipboard.writeText(trackingScript.value)
     copied.value = true
     setTimeout(() => {
       copied.value = false
@@ -175,7 +178,7 @@ const copyCode = async () => {
     console.error('复制失败:', error)
     // 降级方案：使用传统方法
     const textArea = document.createElement('textarea')
-    textArea.value = trackingCode.value
+    textArea.value = trackingScript.value
     textArea.style.position = 'fixed'
     textArea.style.opacity = '0'
     document.body.appendChild(textArea)
