@@ -2,7 +2,9 @@
   <div class="app-shell">
     <aside :class="['sidebar', { open: sidebarOpen }]">
       <div class="brand">
-        <div class="brand-mark">◎</div>
+        <div class="brand-mark">
+          <AppIcon name="activity" :size="22" :stroke-width="2.2" />
+        </div>
         <div class="brand-text">
           <div class="brand-title">IP 统计</div>
           <div class="brand-subtitle">用户控制台</div>
@@ -17,20 +19,23 @@
           class="nav-item"
           :class="{ active: isActive(item.to) }"
         >
-          <span class="nav-icon">{{ item.icon }}</span>
+          <span class="nav-icon"><AppIcon :name="item.icon" :size="19" /></span>
           <span class="nav-label">{{ item.label }}</span>
         </router-link>
       </nav>
 
       <div class="sidebar-footer">
-        <button class="ghost-btn" @click="handleLogout">退出登录</button>
+        <button class="ghost-btn" @click="handleLogout">
+          <AppIcon name="logout" :size="18" />
+          <span>退出登录</span>
+        </button>
       </div>
     </aside>
 
     <div class="main">
       <header class="topbar">
         <button class="menu-btn" @click="toggleSidebar" aria-label="打开导航">
-          ☰
+          <AppIcon name="menu" :size="20" />
         </button>
         <div class="topbar-title">{{ currentLabel }}</div>
         <div class="topbar-meta">用户端</div>
@@ -49,6 +54,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import AppIcon from '@/components/AppIcon.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -56,10 +62,10 @@ const authStore = useAuthStore()
 const sidebarOpen = ref(false)
 
 const navItems = [
-  { label: '仪表盘', to: '/user/dashboard', icon: '📊' },
-  { label: '站点管理', to: '/user/sites', icon: '🗂️' },
-  { label: 'IP列表', to: '/user/ips', icon: '🧭' },
-  { label: '追踪代码', to: '/user/tracking', icon: '🔗' }
+  { label: '仪表盘', to: '/user/dashboard', icon: 'dashboard' },
+  { label: '站点管理', to: '/user/sites', icon: 'sites' },
+  { label: 'IP列表', to: '/user/ips', icon: 'compass' },
+  { label: '追踪代码', to: '/user/tracking', icon: 'link' }
 ]
 
 const isActive = (to) => route.path.startsWith(to)
@@ -102,49 +108,52 @@ watch(
   position: sticky;
   top: 0;
   height: 100vh;
-  background: rgba(9, 14, 30, 0.85);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, rgba(13, 20, 36, 0.92), rgba(8, 13, 26, 0.96));
+  border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  padding: 24px 18px;
-  backdrop-filter: blur(16px);
+  padding: 22px 16px;
+  backdrop-filter: blur(18px);
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 6px 6px 18px 6px;
-  margin-bottom: 10px;
+  padding: 6px 8px 20px 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
 }
 
 .brand-mark {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
   display: grid;
   place-items: center;
-  font-size: 18px;
-  color: #0f172a;
-  background: linear-gradient(145deg, #f8fafc, #94a3b8);
+  color: #fff;
+  background: linear-gradient(140deg, var(--primary) 0%, var(--primary-strong) 100%);
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.4);
 }
 
 .brand-title {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.3px;
+  font-family: var(--font-display);
 }
 
 .brand-subtitle {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--muted);
+  margin-top: 2px;
 }
 
 .nav {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 6px;
+  gap: 6px;
+  padding: 14px 4px;
   flex: 1;
 }
 
@@ -152,52 +161,77 @@ watch(
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: 12px;
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
   text-decoration: none;
-  color: inherit;
-  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-soft);
+  background: transparent;
   border: 1px solid transparent;
-  transition: all 0.2s ease;
+  position: relative;
+  transition: all var(--dur) var(--ease);
 }
 
 .nav-item:hover {
-  background: rgba(255, 255, 255, 0.08);
-  transform: translateX(2px);
+  background: var(--surface-hover);
+  color: var(--text);
 }
 
 .nav-item.active {
-  background: rgba(79, 70, 229, 0.2);
-  border-color: rgba(79, 70, 229, 0.6);
-  color: #e0e7ff;
+  background: var(--primary-soft);
+  border-color: rgba(99, 102, 241, 0.45);
+  color: #fff;
+}
+
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
 }
 
 .nav-icon {
-  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  color: currentColor;
 }
 
 .nav-label {
-  font-size: 14px;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 
 .sidebar-footer {
-  padding: 12px 6px 0;
+  padding: 14px 4px 0;
+  border-top: 1px solid var(--border);
 }
 
 .ghost-btn {
   width: 100%;
-  padding: 10px 14px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
   background: transparent;
-  color: #f8fafc;
+  color: var(--text-soft);
+  font-family: inherit;
+  font-size: var(--fs-base);
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--dur) var(--ease);
 }
 
 .ghost-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.5);
+  color: #fda4af;
 }
 
 .main {
@@ -213,34 +247,43 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 28px;
-  background: rgba(8, 12, 24, 0.7);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 16px 28px;
+  background: rgba(8, 12, 24, 0.75);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
 }
 
 .topbar-title {
-  font-size: 18px;
+  font-size: var(--fs-lg);
   font-weight: 700;
+  font-family: var(--font-display);
 }
 
 .topbar-meta {
-  font-size: 12px;
-  color: #94a3b8;
-  letter-spacing: 1px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  letter-spacing: 1.5px;
   text-transform: uppercase;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
 }
 
 .menu-btn {
   display: none;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.08);
-  color: #f8fafc;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-hover);
+  color: var(--text);
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   cursor: pointer;
+  transition: all var(--dur) var(--ease);
 }
+
+.menu-btn:hover { border-color: var(--primary); }
 
 .content {
   padding: 28px;

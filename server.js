@@ -30,7 +30,7 @@ app.use(ipTrackerMiddleware);
 // 速率限制（防止滥用）
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15分钟
-  max: 100, // 限制每个IP最多100个请求
+  max: 200, // 限制每个IP最多200个请求（原来100，增加2倍）
   message: '请求过于频繁，请稍后再试',
 });
 app.use('/api/', limiter);

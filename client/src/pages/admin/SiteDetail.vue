@@ -19,21 +19,21 @@
       <div v-else class="content">
         <div class="stats-overview">
           <div class="stat-card">
-            <div class="stat-icon">📈</div>
+            <div class="stat-icon icon-violet"><AppIcon name="trending" :size="24" /></div>
             <div class="stat-info">
               <div class="stat-value">{{ formatNumber(overview.totalVisits) }}</div>
               <div class="stat-label">{{ $t('dashboard.totalVisits') }}</div>
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-icon">🧭</div>
+            <div class="stat-icon icon-cyan"><AppIcon name="compass" :size="24" /></div>
             <div class="stat-info">
               <div class="stat-value">{{ formatNumber(overview.uniqueIps) }}</div>
               <div class="stat-label">{{ $t('dashboard.uniqueIps') }}</div>
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-icon">🕒</div>
+            <div class="stat-icon icon-green"><AppIcon name="clock" :size="24" /></div>
             <div class="stat-info">
               <div class="stat-value">{{ formatNumber(realtime.onlineVisitors) }}</div>
               <div class="stat-label">{{ $t('dashboard.realtimeVisitors') }}</div>
@@ -153,6 +153,7 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { adminAPI, statsAPI } from '@/services/api'
 import { Chart, registerables } from 'chart.js'
+import AppIcon from '@/components/AppIcon.vue'
 
 Chart.register(...registerables)
 
@@ -346,8 +347,17 @@ onMounted(async () => {
 }
 
 .stat-icon {
-  font-size: 28px;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
 }
+
+.icon-green { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+.icon-cyan { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+.icon-violet { background: rgba(139, 92, 246, 0.16); color: #c4b5fd; }
 
 .stat-value {
   font-size: 26px;

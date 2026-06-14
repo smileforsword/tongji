@@ -18,21 +18,21 @@
         <!--统计概览 -->
         <div class="stats-overview">
           <div class="stat-card">
-            <div class="stat-icon">🌐</div>
+            <div class="stat-icon icon-cyan"><AppIcon name="globe" :size="26" /></div>
             <div class="stat-info">
               <div class="stat-value">{{ sites.length }}</div>
               <div class="stat-label">总站点数</div>
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-icon">📊</div>
+            <div class="stat-icon icon-violet"><AppIcon name="chart" :size="26" /></div>
             <div class="stat-info">
               <div class="stat-value">{{ formatNumber(totalVisits) }}</div>
               <div class="stat-label">总访问量</div>
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-icon">👥</div>
+            <div class="stat-icon icon-blue"><AppIcon name="users" :size="26" /></div>
             <div class="stat-info">
               <div class="stat-value">{{ formatNumber(totalUniqueIps) }}</div>
               <div class="stat-label">总独立IP</div>
@@ -97,6 +97,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { adminAPI } from '@/services/api'
 import { notifyError } from '@/utils/alerts'
+import AppIcon from '@/components/AppIcon.vue'
 
 const loading = ref(true)
 const sites = ref([])
@@ -206,8 +207,17 @@ onMounted(() => {
 }
 
 .stat-icon {
-  font-size: 40px;
+  width: 54px;
+  height: 54px;
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
 }
+
+.icon-blue { background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
+.icon-cyan { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+.icon-violet { background: rgba(139, 92, 246, 0.16); color: #c4b5fd; }
 
 .stat-info {
   flex: 1;

@@ -28,10 +28,10 @@
             <h3>{{ site.name }}</h3>
             <div class="site-actions">
               <button @click="editSite(site)" class="btn-icon" title="编辑">
-                ✏️
+                <AppIcon name="edit" :size="17" />
               </button>
-              <button @click="deleteSiteConfirm(site)" class="btn-icon" title="删除">
-                🗑️
+              <button @click="deleteSiteConfirm(site)" class="btn-icon btn-icon-danger" title="删除">
+                <AppIcon name="trash" :size="17" />
               </button>
             </div>
           </div>
@@ -129,6 +129,7 @@
 import { ref, onMounted } from 'vue'
 import { sitesAPI } from '@/services/api'
 import { notifyError, notifySuccess } from '@/utils/alerts'
+import AppIcon from '@/components/AppIcon.vue'
 
 const loading = ref(true)
 const submitting = ref(false)
@@ -314,18 +315,29 @@ onMounted(() => {
 }
 
 .btn-icon {
-  background: rgba(15, 23, 42, 0.5);
-  border: none;
-  border-radius: 6px;
-  padding: 8px 12px;
-  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--muted-strong);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all var(--dur) var(--ease);
 }
 
 .btn-icon:hover {
-  background: rgba(255, 255, 255, 0.2);
-  transform: scale(1.1);
+  background: var(--surface-hover);
+  color: var(--text);
+  border-color: var(--primary);
+}
+
+.btn-icon-danger:hover {
+  background: rgba(244, 63, 94, 0.14);
+  color: #fda4af;
+  border-color: rgba(244, 63, 94, 0.5);
 }
 
 .site-info {

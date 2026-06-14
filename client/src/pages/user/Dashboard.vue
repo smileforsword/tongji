@@ -34,28 +34,28 @@
         <!-- 统计卡片 -->
         <div class="stats-cards">
           <div class="stat-card">
-            <div class="stat-icon">📊</div>
+            <div class="stat-icon icon-violet"><AppIcon name="chart" :size="24" /></div>
             <div class="stat-info">
               <div class="stat-value">{{ overview.totalVisits || 0 }}</div>
               <div class="stat-label">{{ $t('dashboard.totalVisits') }}</div>
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-icon">👥</div>
+            <div class="stat-icon icon-blue"><AppIcon name="users" :size="24" /></div>
             <div class="stat-info">
               <div class="stat-value">{{ overview.uniqueIps || 0 }}</div>
               <div class="stat-label">{{ $t('dashboard.uniqueIps') }}</div>
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-icon">📅</div>
+            <div class="stat-icon icon-cyan"><AppIcon name="activity" :size="24" /></div>
             <div class="stat-info">
               <div class="stat-value">{{ overview.todayVisits || 0 }}</div>
               <div class="stat-label">{{ $t('dashboard.todayVisits') }}</div>
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-icon">🔥</div>
+            <div class="stat-icon icon-green"><AppIcon name="trending" :size="24" /></div>
             <div class="stat-info">
               <div class="stat-value">{{ realtime.onlineVisitors || 0 }}</div>
               <div class="stat-label">{{ $t('dashboard.realtimeVisitors') }}</div>
@@ -201,10 +201,151 @@ import { Chart, registerables } from 'chart.js'
 import * as echarts from 'echarts'
 import { feature } from 'topojson-client'
 import worldTopoJson from 'world-atlas/countries-50m.json'
+import AppIcon from '@/components/AppIcon.vue'
 
 Chart.register(...registerables)
-const worldGeoJson = feature(worldTopoJson, worldTopoJson.objects.countries)
-echarts.registerMap('world', worldGeoJson)
+
+// 国家名映射表：geoip 返回 ISO 代码或英文名，统一桥接到
+// world-atlas 地图英文名（mapName）与前端展示中文名（cn）。
+// mapName 必须与 world-atlas/countries-110m 的 properties.name 完全一致。
+const COUNTRY_MAP = {
+  CN: { mapName: 'China', cn: '中国' },
+  US: { mapName: 'United States of America', cn: '美国' },
+  JP: { mapName: 'Japan', cn: '日本' },
+  GB: { mapName: 'United Kingdom', cn: '英国' },
+  DE: { mapName: 'Germany', cn: '德国' },
+  FR: { mapName: 'France', cn: '法国' },
+  KR: { mapName: 'South Korea', cn: '韩国' },
+  KP: { mapName: 'North Korea', cn: '朝鲜' },
+  RU: { mapName: 'Russia', cn: '俄罗斯' },
+  IN: { mapName: 'India', cn: '印度' },
+  CA: { mapName: 'Canada', cn: '加拿大' },
+  AU: { mapName: 'Australia', cn: '澳大利亚' },
+  BR: { mapName: 'Brazil', cn: '巴西' },
+  IT: { mapName: 'Italy', cn: '意大利' },
+  ES: { mapName: 'Spain', cn: '西班牙' },
+  NL: { mapName: 'Netherlands', cn: '荷兰' },
+  SE: { mapName: 'Sweden', cn: '瑞典' },
+  SG: { mapName: 'Singapore', cn: '新加坡' },
+  TW: { mapName: 'Taiwan', cn: '台湾' },
+  MX: { mapName: 'Mexico', cn: '墨西哥' },
+  ZA: { mapName: 'South Africa', cn: '南非' },
+  TR: { mapName: 'Turkey', cn: '土耳其' },
+  AR: { mapName: 'Argentina', cn: '阿根廷' },
+  TH: { mapName: 'Thailand', cn: '泰国' },
+  VN: { mapName: 'Vietnam', cn: '越南' },
+  ID: { mapName: 'Indonesia', cn: '印度尼西亚' },
+  MY: { mapName: 'Malaysia', cn: '马来西亚' },
+  PH: { mapName: 'Philippines', cn: '菲律宾' },
+  NZ: { mapName: 'New Zealand', cn: '新西兰' },
+  CH: { mapName: 'Switzerland', cn: '瑞士' },
+  BE: { mapName: 'Belgium', cn: '比利时' },
+  AT: { mapName: 'Austria', cn: '奥地利' },
+  NO: { mapName: 'Norway', cn: '挪威' },
+  DK: { mapName: 'Denmark', cn: '丹麦' },
+  FI: { mapName: 'Finland', cn: '芬兰' },
+  PL: { mapName: 'Poland', cn: '波兰' },
+  PT: { mapName: 'Portugal', cn: '葡萄牙' },
+  GR: { mapName: 'Greece', cn: '希腊' },
+  EG: { mapName: 'Egypt', cn: '埃及' },
+  IL: { mapName: 'Israel', cn: '以色列' },
+  SA: { mapName: 'Saudi Arabia', cn: '沙特阿拉伯' },
+  AE: { mapName: 'United Arab Emirates', cn: '阿联酋' },
+  PK: { mapName: 'Pakistan', cn: '巴基斯坦' },
+  BD: { mapName: 'Bangladesh', cn: '孟加拉国' },
+  UA: { mapName: 'Ukraine', cn: '乌克兰' },
+  IR: { mapName: 'Iran', cn: '伊朗' },
+  IE: { mapName: 'Ireland', cn: '爱尔兰' }
+}
+
+// 兼容测试数据中存的是英文全名（如 'United States'）的情况：
+// 把英文名也指向同一条映射记录。
+const NAME_ALIAS = {
+  'United States': 'US',
+  'United States of America': 'US',
+  Korea: 'KR',
+  'Russian Federation': 'RU'
+}
+
+// 把数据库 country 字段（ISO 代码 / 英文名）解析为映射记录
+const resolveCountry = (raw) => {
+  if (!raw || raw === 'Local' || raw === 'Unknown') return null
+  if (COUNTRY_MAP[raw]) return COUNTRY_MAP[raw]
+  const code = NAME_ALIAS[raw]
+  if (code && COUNTRY_MAP[code]) return COUNTRY_MAP[code]
+  // raw 本身可能已是地图英文名，遍历查一次
+  const hit = Object.values(COUNTRY_MAP).find((c) => c.mapName === raw)
+  return hit || null
+}
+
+// 地图英文名 → 中文名，用于 tooltip 展示
+const MAP_NAME_TO_CN = Object.values(COUNTRY_MAP).reduce((acc, c) => {
+  acc[c.mapName] = c.cn
+  return acc
+}, {})
+
+// 把横跨 ±180° 反子午线的多边形环按经线切成两段，避免 ECharts
+// 平面渲染时产生横贯全图的裂痕（俄罗斯、斐济等）。
+const splitRingAtAntimeridian = (ring) => {
+  const segments = []
+  let current = [ring[0]]
+  for (let i = 1; i < ring.length; i++) {
+    const [prevLon, prevLat] = ring[i - 1]
+    const [lon, lat] = ring[i]
+    if (Math.abs(lon - prevLon) > 180) {
+      // 发生跳变：在边界处插值断开
+      const dir = prevLon > 0 ? 1 : -1
+      const boundary = 180 * dir
+      const otherBoundary = -boundary
+      const span = 360 - Math.abs(lon - prevLon)
+      const t = (boundary - prevLon) / ((lon + 360 * dir) - prevLon)
+      const latAtBoundary = prevLat + (lat - prevLat) * t
+      current.push([boundary, latAtBoundary])
+      segments.push(current)
+      current = [[otherBoundary, latAtBoundary], [lon, lat]]
+    } else {
+      current.push([lon, lat])
+    }
+  }
+  segments.push(current)
+  return segments
+}
+
+const fixAntimeridian = (geoJson) => {
+  for (const feat of geoJson.features) {
+    const geom = feat.geometry
+    if (!geom) continue
+    const polygons = geom.type === 'MultiPolygon' ? geom.coordinates : [geom.coordinates]
+    const fixedPolygons = []
+    let changed = false
+    for (const poly of polygons) {
+      const outer = poly[0]
+      const crosses = outer.some((pt, i) => i > 0 && Math.abs(pt[0] - outer[i - 1][0]) > 180)
+      if (crosses) {
+        changed = true
+        for (const seg of splitRingAtAntimeridian(outer)) {
+          fixedPolygons.push([seg])
+        }
+      } else {
+        fixedPolygons.push(poly)
+      }
+    }
+    if (changed) {
+      feat.geometry = { type: 'MultiPolygon', coordinates: fixedPolygons }
+    }
+  }
+  return geoJson
+}
+
+// 注册世界地图（本地数据，仅注册一次）
+let worldMapRegistered = false
+const registerWorldMap = () => {
+  if (worldMapRegistered) return
+  const geoJson = feature(worldTopoJson, worldTopoJson.objects.countries)
+  fixAntimeridian(geoJson)
+  echarts.registerMap('world', geoJson)
+  worldMapRegistered = true
+}
 
 const loading = ref(true)
 const sites = ref([])
@@ -368,40 +509,10 @@ const renderChart = () => {
   })
 }
 
-const resolveCountryName = (code) => {
-  const mapping = {
-    CN: 'China',
-    US: 'United States of America',
-    JP: 'Japan',
-    GB: 'United Kingdom',
-    DE: 'Germany',
-    FR: 'France',
-    KR: 'South Korea',
-    RU: 'Russia',
-    IN: 'India',
-    CA: 'Canada',
-    AU: 'Australia',
-    BR: 'Brazil',
-    IT: 'Italy',
-    ES: 'Spain',
-    NL: 'Netherlands',
-    SE: 'Sweden',
-    SG: 'Singapore',
-    HK: 'Hong Kong',
-    TW: 'Taiwan',
-    MO: 'Macau',
-    MX: 'Mexico',
-    ZA: 'South Africa',
-    TR: 'Turkey',
-    AR: 'Argentina'
-  }
-  if (!code) return null
-  if (code === 'Local' || code === 'Unknown') return null
-  return mapping[code] || null
-}
-
 const renderWorldMap = () => {
   if (!worldMapRef.value) return
+
+  registerWorldMap()
 
   if (!worldMapInstance) {
     worldMapInstance = echarts.init(worldMapRef.value, null, { renderer: 'canvas' })
@@ -409,13 +520,14 @@ const renderWorldMap = () => {
 
   worldMapInstance.clear()
 
-  const data = (locations.value.countries || [])
-    .map((item) => {
-      const name = resolveCountryName(item.country)
-      if (!name) return null
-      return { name, value: item.visitCount }
-    })
-    .filter(Boolean)
+  // 把数据库国家（ISO 代码 / 英文名）聚合到地图英文名上
+  const aggregated = new Map()
+  for (const item of locations.value.countries || []) {
+    const info = resolveCountry(item.country)
+    if (!info) continue
+    aggregated.set(info.mapName, (aggregated.get(info.mapName) || 0) + (item.visitCount || 0))
+  }
+  const data = Array.from(aggregated, ([name, value]) => ({ name, value }))
 
   const maxValue = data.reduce((max, item) => Math.max(max, item.value), 0) || 1
 
@@ -427,7 +539,8 @@ const renderWorldMap = () => {
       confine: true,
       formatter: (params) => {
         if (!params.name) return ''
-        return `${params.name}<br/>访问: ${params.value || 0}`
+        const cn = MAP_NAME_TO_CN[params.name] || params.name
+        return `${cn}<br/>访问: ${params.value || 0}`
       }
     },
     visualMap: {
@@ -447,13 +560,25 @@ const renderWorldMap = () => {
         map: 'world',
         roam: false,
         animation: false,
-        emphasis: { disabled: true },
+        silent: false,
+        zoom: 1.15,
+        center: [0, 0],
+        emphasis: {
+          disabled: false,
+          itemStyle: {
+            areaColor: '#60a5fa',
+            borderColor: '#94a3b8',
+            borderWidth: 0.5
+          },
+          label: { show: false }
+        },
+        select: { disabled: true },
         selectedMode: false,
         itemStyle: {
           areaColor: '#e2e8f0',
           borderColor: '#94a3b8',
-          borderWidth: 0.4,
-          borderJoin: 'round'
+          borderWidth: 0.5,
+          borderType: 'solid'
         },
         label: { show: false },
         data
@@ -698,12 +823,19 @@ onUnmounted(() => {
   border-radius: 12px;
   padding: 12px;
   border: 1px solid rgba(148, 163, 184, 0.25);
+  overflow: hidden;
+  position: relative;
+  height: 304px;
 }
 
 .world-map {
   width: 100%;
-  height: 280px;
-  min-height: 280px;
+  height: 360px;
+  min-height: 360px;
+  position: absolute;
+  top: -30px;
+  left: 0;
+  right: 0;
 }
 
 .map-empty {
@@ -828,8 +960,18 @@ onUnmounted(() => {
 }
 
 .stat-icon {
-  font-size: 40px;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
 }
+
+.icon-blue { background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
+.icon-green { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+.icon-cyan { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+.icon-violet { background: rgba(139, 92, 246, 0.16); color: #c4b5fd; }
 
 .stat-info {
   flex: 1;

@@ -84,50 +84,50 @@
                   <button
                     v-if="user.status === 'pending'"
                     @click="approveUser(user.id)"
-                    class="btn btn-success btn-sm"
+                    class="btn btn-success btn-icon-sm"
                     title="审批通过"
                   >
-                    ✓
+                    <AppIcon name="check" :size="16" />
                   </button>
                   <button
                     v-if="user.status === 'pending'"
                     @click="rejectUser(user.id)"
-                    class="btn btn-danger btn-sm"
+                    class="btn btn-danger btn-icon-sm"
                     title="拒绝"
                   >
-                    ✗
+                    <AppIcon name="x" :size="16" />
                   </button>
                   <button
                     v-if="user.status === 'active' && user.role !== 'admin'"
                     @click="toggleUserStatus(user.id)"
-                    class="btn btn-warning btn-sm"
+                    class="btn btn-warning btn-icon-sm"
                     title="禁用"
                   >
-                    🔒
+                    <AppIcon name="lock" :size="16" />
                   </button>
                   <button
                     v-if="user.status === 'disabled'"
                     @click="toggleUserStatus(user.id)"
-                    class="btn btn-success btn-sm"
+                    class="btn btn-success btn-icon-sm"
                     title="启用"
                   >
-                    🔓
+                    <AppIcon name="unlock" :size="16" />
                   </button>
                   <button
                     v-if="user.role !== 'admin'"
                     @click="deleteUser(user.id)"
-                    class="btn btn-danger btn-sm"
+                    class="btn btn-danger btn-icon-sm"
                     title="删除"
                   >
-                    🗑️
+                    <AppIcon name="trash" :size="16" />
                   </button>
                   <button
                     v-if="user.role !== 'admin'"
                     @click="changePassword(user)"
-                    class="btn btn-secondary btn-sm"
+                    class="btn btn-secondary btn-icon-sm"
                     title="修改密码"
                   >
-                    🔑
+                    <AppIcon name="key" :size="16" />
                   </button>
                 </td>
               </tr>
@@ -151,6 +151,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { adminAPI } from '@/services/api'
 import { confirmAction, notifyError, notifySuccess, promptPassword } from '@/utils/alerts'
+import AppIcon from '@/components/AppIcon.vue'
 
 const loading = ref(true)
 const users = ref([])
@@ -495,6 +496,13 @@ td.actions {
 .btn-sm {
   padding: 4px 8px;
   font-size: 13px;
+}
+
+.btn-icon-sm {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--radius-sm);
 }
 
 .btn-success {

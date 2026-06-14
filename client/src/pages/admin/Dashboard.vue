@@ -11,35 +11,35 @@
         <!-- 系统统计卡片 -->
         <div class="stats-cards">
           <div class="stat-card">
-            <div class="stat-icon">👥</div>
+            <div class="stat-icon icon-blue"><AppIcon name="users" :size="24" /></div>
             <div class="stat-info">
               <div class="stat-value">{{ systemInfo.database?.totalUsers || 0 }}</div>
               <div class="stat-label">{{ $t('admin.totalUsers') }}</div>
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-icon">✅</div>
+            <div class="stat-icon icon-green"><AppIcon name="check-circle" :size="24" /></div>
             <div class="stat-info">
               <div class="stat-value">{{ systemInfo.database?.activeUsers || 0 }}</div>
               <div class="stat-label">{{ $t('admin.activeUsers') }}</div>
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-icon">⏳</div>
+            <div class="stat-icon icon-amber"><AppIcon name="hourglass" :size="24" /></div>
             <div class="stat-info">
               <div class="stat-value">{{ systemInfo.database?.pendingUsers || 0 }}</div>
               <div class="stat-label">{{ $t('admin.pendingUsers') }}</div>
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-icon">🌐</div>
+            <div class="stat-icon icon-cyan"><AppIcon name="globe" :size="24" /></div>
             <div class="stat-info">
               <div class="stat-value">{{ systemInfo.database?.totalSites || 0 }}</div>
               <div class="stat-label">{{ $t('admin.totalSites') }}</div>
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-icon">📊</div>
+            <div class="stat-icon icon-violet"><AppIcon name="chart" :size="24" /></div>
             <div class="stat-info">
               <div class="stat-value">{{ formatNumber(systemInfo.database?.totalLogs || 0) }}</div>
               <div class="stat-label">{{ $t('admin.totalLogs') }}</div>
@@ -120,12 +120,12 @@
           <h2>快捷导航</h2>
           <div class="actions-grid">
             <router-link to="/admin/users" class="action-card">
-              <div class="action-icon">👥</div>
+              <div class="action-icon"><AppIcon name="users" :size="28" /></div>
               <div class="action-title">用户管理</div>
               <div class="action-desc">管理所有用户账号</div>
             </router-link>
             <router-link to="/admin/sites" class="action-card">
-              <div class="action-icon">🌐</div>
+              <div class="action-icon"><AppIcon name="globe" :size="28" /></div>
               <div class="action-title">站点统计</div>
               <div class="action-desc">查看所有站点数据</div>
             </router-link>
@@ -140,6 +140,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { adminAPI } from '@/services/api'
 import { confirmAction, notifyError, notifySuccess } from '@/utils/alerts'
+import AppIcon from '@/components/AppIcon.vue'
 
 const loading = ref(true)
 const systemInfo = ref({})
@@ -275,8 +276,19 @@ onMounted(() => {
 }
 
 .stat-icon {
-  font-size: 36px;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
 }
+
+.icon-blue { background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
+.icon-green { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+.icon-amber { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+.icon-cyan { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+.icon-violet { background: rgba(139, 92, 246, 0.16); color: #c4b5fd; }
 
 .stat-info {
   flex: 1;
@@ -422,8 +434,14 @@ td.actions {
 }
 
 .action-icon {
-  font-size: 48px;
-  margin-bottom: 15px;
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-lg);
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+  background: rgba(251, 146, 60, 0.14);
+  color: #fdba74;
 }
 
 .action-title {
